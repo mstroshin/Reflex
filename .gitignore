@@ -1,0 +1,8 @@
+.DS_Store
+.build/
+.gradle/
+build/
+DerivedData/
+xcuserdata/
+local.properties
+__pycache__/

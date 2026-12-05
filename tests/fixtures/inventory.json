@@ -1,0 +1,6 @@
+{
+  "products": [
+    {"id": "usb-c-cable", "name": "USB-C Cable", "quantity": 2},
+    {"id": "desk-stand", "name": "Desk Stand", "quantity": 0}
+  ]
+}
