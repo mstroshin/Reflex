@@ -15,6 +15,7 @@ from tests.hosts import make_host, port_answers, wait_until  # noqa: E402
 from tools.reflex import request_live  # noqa: E402
 
 # The app window by its title; DWM gives its bounds without the invisible resize border.
+# PowerShell passes $null to a string parameter as "", so FindWindow gets [NullString]::Value.
 WINDOWS_WINDOW = r"""
 param([string]$Path)
 Add-Type -AssemblyName System.Drawing
@@ -27,7 +28,7 @@ public static class ReflexWindow {
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out Rect rect, int size);
 }
 "@
-$window = [ReflexWindow]::FindWindow($null, 'Inventory')
+$window = [ReflexWindow]::FindWindow([NullString]::Value, 'Inventory')
 if ($window -eq [IntPtr]::Zero) { exit 2 }
 $rect = New-Object ReflexWindow+Rect
 if ([ReflexWindow]::DwmGetWindowAttribute($window, 9, [ref]$rect, 16) -ne 0) { exit 3 }
@@ -64,10 +65,14 @@ def capture(host, path):
     """Captures the app window, or the whole screen if the window cannot be found."""
     time.sleep(1.5)  # let the toolkit draw the last change
     if host == "windows":
-        commands = [powershell("window", WINDOWS_WINDOW, path), powershell("screen", WINDOWS_SCREEN, path)]
+        window, screen = powershell("window", WINDOWS_WINDOW, path), powershell("screen", WINDOWS_SCREEN, path)
     else:
-        commands = [["import", "-window", "Inventory", str(path)], ["import", "-window", "root", str(path)]]
-    captured = any(succeeds(command) for command in commands)
+        window, screen = ["import", "-window", "Inventory", str(path)], ["import", "-window", "root", str(path)]
+    if succeeds(window):
+        captured = True
+    else:
+        print(f"{host}: the app window was not found, capturing the whole screen", file=sys.stderr)
+        captured = succeeds(screen)
     for script in path.parent.glob(f"{path.stem}-*.ps1"):
         script.unlink()
     if not captured:
