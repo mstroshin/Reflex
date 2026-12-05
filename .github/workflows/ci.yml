@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     container: swift:6.4.2-noble
     timeout-minutes: 45
+    env:
+      # SwiftPM 6.4 builds every platform's DefaultBackend dependency, so pin the toolkit.
+      SCUI_DEFAULT_BACKEND: GtkBackend
     steps:
       - uses: actions/checkout@v7
 
@@ -67,6 +70,9 @@ jobs:
     name: Windows · WinUI 3
     runs-on: windows-latest
     timeout-minutes: 60
+    env:
+      # SwiftPM 6.4 builds every platform's DefaultBackend dependency, so pin the toolkit.
+      SCUI_DEFAULT_BACKEND: WinUIBackend
     defaults:
       run:
         shell: pwsh

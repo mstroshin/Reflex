@@ -1,8 +1,4 @@
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
 import Foundation
-#endif
 import InventoryCore
 import InventoryIntrospection
 import InventoryStorage
@@ -22,7 +18,9 @@ final class DesktopHost: SwiftCrossUI.ObservableObject {
     private var debugServer: DebugServer?
 
     init(options: LaunchOptions) {
-        let directory = URL.applicationSupportDirectory.appending(path: "Reflex")
+        // ~/.local/share on Linux, %APPDATA% on Windows.
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let directory = support.appendingPathComponent("Reflex", isDirectory: true)
         if options.reset { try? FileManager.default.removeItem(at: directory) }
         var repository: any InventoryRepository = FileInventoryRepository(directory: directory)
         if options.saveFailures > 0 {
