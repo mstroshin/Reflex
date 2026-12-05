@@ -23,57 +23,61 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.CreationExtras
 import java.io.Closeable
-import reflex.core.InventoryApp
-import reflex.core.InventoryDetailViewModel
-import reflex.core.InventoryListViewModel
-import reflex.core.InventoryNavigator
 
-class InventoryHost(application: Application) : AndroidViewModel(application) {
-    val app = InventoryApp(FileInventoryRepository(application.filesDir))
+/** Keeps one Swift Core for the activity's lifetime, across configuration changes. */
+class InventoryHost(application: Application, options: LaunchOptions) : AndroidViewModel(application) {
+    val inventory = Inventory(application.filesDir.path, options.reset, options.saveFailures)
+
+    override fun onCleared() = inventory.close()
 }
 
 class MainActivity : ComponentActivity() {
-    private val host by viewModels<InventoryHost>()
-    private var debugConnection: Closeable? = null
+    private val host by viewModels<InventoryHost> {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =
+                InventoryHost(application, DebugSupport.options(intent)) as T
+        }
+    }
+    private var debugServer: Closeable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val app = host.app
-        if (intent.getBooleanExtra("reflex_debug", false)) debugConnection = DebugIntrospection.start(app)
+        val inventory = host.inventory
+        debugServer = DebugSupport.start(intent, inventory)
         setContent {
-            MaterialTheme { InventoryNavigation(app.navigator) }
+            MaterialTheme { InventoryNavigation(inventory) }
         }
     }
 
     override fun onDestroy() {
-        debugConnection?.close()
+        debugServer?.close()
         super.onDestroy()
     }
 }
 
 @Composable
-private fun InventoryNavigation(navigator: InventoryNavigator) {
-    val detail by navigator.detail.collectAsState()
-    val goBack = { navigator.send(InventoryNavigator.Action.GoBack) }
-    BackHandler(enabled = detail != null, onBack = goBack)
-    val model = detail
-    if (model == null) {
-        InventoryList(navigator.list)
+private fun InventoryNavigation(inventory: Inventory) {
+    val detail = inventory.detail
+    BackHandler(enabled = detail != null, onBack = inventory::goBack)
+    if (detail == null) {
+        InventoryList(inventory.list, inventory)
     } else {
-        InventoryDetail(model, goBack)
+        InventoryDetail(detail, inventory)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun InventoryList(model: InventoryListViewModel) {
-    val state by model.state.collectAsState()
+private fun InventoryList(state: ListUi, inventory: Inventory) {
     Scaffold(topBar = {
         TopAppBar(
             title = { Text("Inventory") },
-            actions = { TextButton(onClick = { model.send(InventoryListViewModel.Action.Reload) }) { Text("Reload") } },
+            actions = { TextButton(onClick = inventory::reload) { Text("Reload") } },
         )
     }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
@@ -84,9 +88,7 @@ private fun InventoryList(model: InventoryListViewModel) {
                 ListItem(
                     headlineContent = { Text(product.name) },
                     trailingContent = { Text(product.quantity.toString()) },
-                    modifier = Modifier.clickable {
-                        model.send(InventoryListViewModel.Action.OpenProduct(product.id))
-                    },
+                    modifier = Modifier.clickable { inventory.openProduct(product.id) },
                 )
                 HorizontalDivider()
             }
@@ -96,12 +98,11 @@ private fun InventoryList(model: InventoryListViewModel) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun InventoryDetail(model: InventoryDetailViewModel, goBack: () -> Unit) {
-    val state by model.state.collectAsState()
+private fun InventoryDetail(state: DetailUi, inventory: Inventory) {
     Scaffold(topBar = {
         TopAppBar(
             title = { Text(state.product.name) },
-            navigationIcon = { TextButton(onClick = goBack) { Text("Back") } },
+            navigationIcon = { TextButton(onClick = inventory::goBack) { Text("Back") } },
         )
     }) { padding ->
         Column(
@@ -114,15 +115,15 @@ private fun InventoryDetail(model: InventoryDetailViewModel, goBack: () -> Unit)
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedButton(
-                    onClick = { model.send(InventoryDetailViewModel.Action.Decrement) },
+                    onClick = inventory::decrement,
                     modifier = Modifier.semantics { contentDescription = "Decrease quantity" },
                     enabled = state.canDecrement,
                 ) { Text("−") }
                 OutlinedTextField(
                     value = state.quantity.toString(),
                     onValueChange = { text ->
-                        val quantity = if (text.isEmpty()) 0 else text.toIntOrNull()
-                        quantity?.let { model.send(InventoryDetailViewModel.Action.SetQuantity(it)) }
+                        val quantity = if (text.isEmpty()) 0L else text.toLongOrNull()
+                        quantity?.let(inventory::setQuantity)
                     },
                     modifier = Modifier.weight(1f),
                     label = { Text("Quantity") },
@@ -131,16 +132,13 @@ private fun InventoryDetail(model: InventoryDetailViewModel, goBack: () -> Unit)
                     isError = state.error != null,
                 )
                 OutlinedButton(
-                    onClick = { model.send(InventoryDetailViewModel.Action.Increment) },
+                    onClick = inventory::increment,
                     modifier = Modifier.semantics { contentDescription = "Increase quantity" },
                     enabled = state.canIncrement,
                 ) { Text("+") }
             }
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Button(
-                onClick = { model.send(InventoryDetailViewModel.Action.Save) },
-                enabled = state.canSave,
-            ) { Text("Save quantity") }
+            Button(onClick = inventory::save, enabled = state.canSave) { Text("Save quantity") }
         }
     }
 }

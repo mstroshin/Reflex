@@ -6,3 +6,4 @@ DerivedData/
 xcuserdata/
 local.properties
 __pycache__/
+.kotlin/
