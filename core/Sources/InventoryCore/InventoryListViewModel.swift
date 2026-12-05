@@ -1,14 +1,18 @@
+#if canImport(Observation)
 import Observation
+#endif
 
 @MainActor
+#if canImport(Observation)
 @Observable
+#endif
 public final class InventoryListViewModel {
-    public struct State: Encodable {
+    public struct State: Equatable, Sendable {
         public fileprivate(set) var products: [Product] = []
         public fileprivate(set) var error: String?
     }
 
-    public enum Action {
+    public enum Action: Sendable {
         case reload
         case openProduct(id: String)
     }
@@ -28,9 +32,9 @@ public final class InventoryListViewModel {
     public private(set) var state = State()
 
     private let repository: any InventoryRepository
-    private let open: (Product) -> Void
+    private let open: @MainActor (Product) -> Void
 
-    init(repository: any InventoryRepository, open: @escaping (Product) -> Void) {
+    init(repository: any InventoryRepository, open: @escaping @MainActor (Product) -> Void) {
         self.repository = repository
         self.open = open
         send(action: .reload)

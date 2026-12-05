@@ -1,9 +1,13 @@
+#if canImport(Observation)
 import Observation
+#endif
 
 @MainActor
+#if canImport(Observation)
 @Observable
+#endif
 public final class InventoryDetailViewModel {
-    public struct State {
+    public struct State: Equatable, Sendable {
         public fileprivate(set) var product: Product
         public fileprivate(set) var quantity: Int
         public fileprivate(set) var error: String?
@@ -13,7 +17,7 @@ public final class InventoryDetailViewModel {
         public var canSave: Bool { quantity != product.quantity }
     }
 
-    public enum Action {
+    public enum Action: Sendable {
         case decrement
         case increment
         case setQuantity(Int)
@@ -29,9 +33,9 @@ public final class InventoryDetailViewModel {
     public private(set) var state: State
 
     private let repository: any InventoryRepository
-    private let productSaved: (Product) -> Void
+    private let productSaved: @MainActor (Product) -> Void
 
-    init(product: Product, repository: any InventoryRepository, productSaved: @escaping (Product) -> Void) {
+    init(product: Product, repository: any InventoryRepository, productSaved: @escaping @MainActor (Product) -> Void) {
         state = State(product: product, quantity: product.quantity)
         self.repository = repository
         self.productSaved = productSaved

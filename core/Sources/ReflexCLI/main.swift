@@ -1,4 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
 import Foundation
+#endif
 import InventoryCore
 import InventoryIntrospection
 
@@ -7,7 +11,6 @@ private struct Fixture: Decodable {
     var saveFailures: Int? = nil
 }
 
-@MainActor
 private final class FixtureRepository: InventoryRepository {
     private var products: [Product]
     private var remainingFailures: Int
@@ -35,7 +38,19 @@ private enum FixtureError: Error {
     case usage, invalidFixture, rejectedSave, unknownProduct
 }
 
-do {
+private func standardError(_ message: String) {
+    var stream = StandardError()
+    print(message, to: &stream)
+}
+
+private struct StandardError: TextOutputStream {
+    mutating func write(_ string: String) {
+        FileHandle.standardError.write(Data(string.utf8))
+    }
+}
+
+@MainActor
+private func runSession() throws {
     let arguments = CommandLine.arguments
     guard arguments.count == 3, arguments[1] == "--fixture" else { throw FixtureError.usage }
     let data = try Data(contentsOf: URL(fileURLWithPath: arguments[2]))
@@ -49,12 +64,16 @@ do {
     let app = InventoryApp(repository: FixtureRepository(fixture: fixture))
     let reply = app.introspectionReply()
     while let line = readLine() {
-        FileHandle.standardOutput.write(reply(Data(line.utf8)) + Data([0x0A]))
+        print(reply(line))
     }
+}
+
+do {
+    try MainActor.assumeIsolated(runSession)
 } catch FixtureError.usage {
-    FileHandle.standardError.write(Data("Usage: reflex-swift --fixture PATH\n".utf8))
+    standardError("Usage: reflex-swift --fixture PATH")
     exit(2)
 } catch {
-    FileHandle.standardError.write(Data("Could not start fixture session: \(error)\n".utf8))
+    standardError("Could not start fixture session: \(error)")
     exit(2)
 }
