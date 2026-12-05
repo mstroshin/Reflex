@@ -97,6 +97,24 @@ jobs:
             desktop/.build
           key: windows-swift-6.4.2-${{ hashFiles('core/Package.swift', 'desktop/Package.swift', 'desktop/Package.resolved') }}
 
+      # The cache does not bring back symlinks on Windows, and swift-java's build plugins (a
+      # SwiftCrossUI dependency) reach their shared sources through one. Let git recreate them.
+      - name: Restore symlinks in cached checkouts
+        run: |
+          $repaired = 0
+          foreach ($checkout in Get-ChildItem core/.build/checkouts, desktop/.build/checkouts -Directory -ErrorAction SilentlyContinue) {
+            $links = git -C $checkout.FullName ls-files -s | Where-Object { $_.StartsWith('120000 ') } | ForEach-Object { $_.Split("`t", 2)[1] }
+            foreach ($link in $links) {
+              $item = Get-Item -LiteralPath (Join-Path $checkout.FullName $link) -Force -ErrorAction SilentlyContinue
+              if ($item -and $item.LinkType) { $item.Delete() }
+              elseif ($item) { Remove-Item -LiteralPath $item.FullName -Recurse -Force }
+              git -C $checkout.FullName -c core.symlinks=true checkout -f -- $link
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              $repaired++
+            }
+          }
+          "Recreated $repaired symlinks"
+
       - name: Build the core
         run: swift build --package-path core
 
