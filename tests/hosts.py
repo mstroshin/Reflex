@@ -205,7 +205,7 @@ def make_host(name):
     if name in ("linux", "windows"):
         return Process(name, built_product("desktop", "ReflexDesktop", "REFLEX_DESKTOP"))
     if name == "macos":
-        default = ROOT / "macos/build/Build/Products/Debug/Reflex.app/Contents/MacOS/Reflex"
+        default = ROOT / "apple/build/Build/Products/Debug/Reflex.app/Contents/MacOS/Reflex"
         return Process(name, Path(os.environ.get("REFLEX_MACOS_APP", default)))
     if name == "ios":
         return Simulator()
