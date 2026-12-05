@@ -1,7 +1,10 @@
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
 import Foundation
+#if canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#elseif os(Windows)
+import ucrt
 #endif
 import InventoryCore
 import InventoryIntrospection

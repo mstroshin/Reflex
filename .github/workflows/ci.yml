@@ -16,7 +16,7 @@ jobs:
     container: swift:6.4.2-noble
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install GTK 4 and a virtual display
         run: |
@@ -24,7 +24,7 @@ jobs:
           apt-get install -y --no-install-recommends \
             libgtk-4-dev pkg-config python3 xvfb xauth dbus dbus-x11 imagemagick
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             core/.build
@@ -56,7 +56,7 @@ jobs:
           GSK_RENDERER: cairo
         run: dbus-run-session -- xvfb-run -a -s "-screen 0 1024x768x24" python3 tools/screenshot.py linux --out screenshots
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: linux-screenshots
@@ -71,7 +71,7 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: compnerd/gha-setup-swift@v0.5.1
         with:
@@ -80,7 +80,7 @@ jobs:
 
       - run: swift --version
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             core/.build
@@ -115,7 +115,7 @@ jobs:
       - name: Screenshots
         run: python tools/screenshot.py windows --out screenshots
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: windows-screenshots
