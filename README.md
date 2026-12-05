@@ -150,6 +150,6 @@ SCUI_DEFAULT_BACKEND=GtkBackend swift build --package-path desktop
 REFLEX_HOSTS=linux python3 -m unittest tests.test_behavior
 ```
 
-CI в `.github/workflows/ci.yml` на Ubuntu и Windows собирает и тестирует ядро, проходит сценарии через CLI, собирает хост, проходит сценарии через живое приложение на виртуальном дисплее или рабочем столе раннера и сохраняет снимки экрана. Платформы Apple, Android и Web проверяются локально на Mac.
+CI в `.github/workflows/ci.yml` на Ubuntu и Windows собирает и тестирует ядро, проходит сценарии через CLI, собирает хост, проходит сценарии через живое приложение на виртуальном дисплее или рабочем столе раннера и сохраняет снимки экрана. Платформы Apple, Android и Web проверяются локально на Mac. Изменения только в `docs` и Markdown-файлах CI не запускают.
 
 Для работы с архитектурой в Codex вызовите навык `$reflex`.

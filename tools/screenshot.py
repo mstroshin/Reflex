@@ -14,22 +14,64 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tests.hosts import make_host, port_answers, wait_until  # noqa: E402
 from tools.reflex import request_live  # noqa: E402
 
-WINDOWS_CAPTURE = """
+# The app window by its title; DWM gives its bounds without the invisible resize border.
+WINDOWS_WINDOW = r"""
+param([string]$Path)
+Add-Type -AssemblyName System.Drawing
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class ReflexWindow {
+    [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string type, string title);
+    [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out Rect rect, int size);
+}
+"@
+$window = [ReflexWindow]::FindWindow($null, 'Inventory')
+if ($window -eq [IntPtr]::Zero) { exit 2 }
+$rect = New-Object ReflexWindow+Rect
+if ([ReflexWindow]::DwmGetWindowAttribute($window, 9, [ref]$rect, 16) -ne 0) { exit 3 }
+$image = New-Object System.Drawing.Bitmap ($rect.Right - $rect.Left), ($rect.Bottom - $rect.Top)
+[System.Drawing.Graphics]::FromImage($image).CopyFromScreen($rect.Left, $rect.Top, 0, 0, $image.Size)
+$image.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
+"""
+
+WINDOWS_SCREEN = r"""
+param([string]$Path)
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 $image = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
 [System.Drawing.Graphics]::FromImage($image).CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-$image.Save($args[0], [System.Drawing.Imaging.ImageFormat]::Png)
+$image.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
 """
 
 
+def powershell(name, script, path):
+    """A command that runs the script, saved next to the image, with the image path as its argument."""
+    file = path.with_name(f"{path.stem}-{name}.ps1")
+    file.write_text(script, encoding="utf-8")
+    return ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(file), str(path)]
+
+
+def succeeds(command):
+    try:
+        return subprocess.run(command, timeout=60).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
 def capture(host, path):
+    """Captures the app window, or the whole screen if the window cannot be found."""
     time.sleep(1.5)  # let the toolkit draw the last change
     if host == "windows":
-        command = ["powershell", "-NoProfile", "-Command", f"& {{{WINDOWS_CAPTURE}}} '{path}'"]
+        commands = [powershell("window", WINDOWS_WINDOW, path), powershell("screen", WINDOWS_SCREEN, path)]
     else:
-        command = ["import", "-window", "root", str(path)]
-    subprocess.run(command, check=True)
+        commands = [["import", "-window", "Inventory", str(path)], ["import", "-window", "root", str(path)]]
+    captured = any(succeeds(command) for command in commands)
+    for script in path.parent.glob(f"{path.stem}-*.ps1"):
+        script.unlink()
+    if not captured:
+        raise RuntimeError(f"{host}: could not capture {path}")
     print(path)
 
 

@@ -3,6 +3,10 @@ name: CI
 
 on:
   push:
+    # Screenshots and documentation change nothing that CI builds; Actions minutes are limited.
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
   workflow_dispatch:
 
 concurrency:

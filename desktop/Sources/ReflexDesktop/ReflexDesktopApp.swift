@@ -17,6 +17,7 @@ struct ReflexDesktopApp: App {
     var body: some Scene {
         WindowGroup("Inventory") {
             InventoryView(host: host)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .padding(16)
         }
         .defaultSize(width: 460, height: 420)
