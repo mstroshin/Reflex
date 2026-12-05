@@ -11,8 +11,11 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import itertools
 from pathlib import Path
 import queue
+import select
+import socket
 import socketserver
 import threading
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_DIST = ROOT / "web/dist-debug"
@@ -62,12 +65,21 @@ def make_http_handler(bridge, directory):
         def do_GET(self):
             if self.path != "/reflex/next":
                 return super().do_GET()
-            try:
-                request_id, line = bridge.requests.get(timeout=20)
-            except queue.Empty:
-                self.send_response(HTTPStatus.NO_CONTENT)
-                self.end_headers()
-                return
+            # Wait in short slices: a closed page must not keep a poll open that would take the
+            # next request and lose it.
+            deadline = time.monotonic() + 20
+            while True:
+                try:
+                    request_id, line = bridge.requests.get(timeout=0.5)
+                    break
+                except queue.Empty:
+                    if self.client_gone():
+                        self.close_connection = True
+                        return
+                    if time.monotonic() > deadline:
+                        self.send_response(HTTPStatus.NO_CONTENT)
+                        self.end_headers()
+                        return
             body = line.encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
@@ -75,6 +87,13 @@ def make_http_handler(bridge, directory):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+
+        def client_gone(self):
+            try:
+                readable, _, _ = select.select([self.connection], [], [], 0)
+                return bool(readable) and not self.connection.recv(1, socket.MSG_PEEK)
+            except OSError:
+                return True
 
         def do_POST(self):
             if self.path != "/reflex/reply":

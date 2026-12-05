@@ -1,0 +1,1076 @@
+[
+  {
+    "step": "zero",
+    "request": "{\"command\": \"run\", \"action\": \"openProduct\", \"input\": {\"id\": \"desk-stand\"}}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": false,
+          "canIncrement": true,
+          "canSave": false,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 0
+        }
+      }
+    }
+  },
+  {
+    "step": "decrement at zero",
+    "request": "{\"command\": \"run\", \"action\": \"decrement\"}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": false,
+          "canIncrement": true,
+          "canSave": false,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 0
+        }
+      }
+    }
+  },
+  {
+    "step": "maximum",
+    "request": "{\"command\": \"run\", \"action\": \"setQuantity\", \"input\": {\"quantity\": 9999}}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": false,
+          "canSave": true,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 9999
+        }
+      }
+    }
+  },
+  {
+    "step": "increment at maximum",
+    "request": "{\"command\": \"run\", \"action\": \"increment\"}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": false,
+          "canSave": true,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 9999
+        }
+      }
+    }
+  },
+  {
+    "step": "wrong type",
+    "request": "{\"command\": \"run\", \"action\": \"setQuantity\", \"input\": {\"quantity\": \"5\"}}",
+    "reply": {
+      "error": {
+        "code": "invalid_input",
+        "message": "Input for setQuantity does not match its schema."
+      },
+      "ok": false,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": false,
+          "canSave": true,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 9999
+        }
+      }
+    }
+  },
+  {
+    "step": "boolean",
+    "request": "{\"command\": \"run\", \"action\": \"setQuantity\", \"input\": {\"quantity\": true}}",
+    "reply": {
+      "error": {
+        "code": "invalid_input",
+        "message": "Input for setQuantity does not match its schema."
+      },
+      "ok": false,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": false,
+          "canSave": true,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 9999
+        }
+      }
+    }
+  },
+  {
+    "step": "fraction",
+    "request": "{\"command\": \"run\", \"action\": \"setQuantity\", \"input\": {\"quantity\": 1.5}}",
+    "reply": {
+      "error": {
+        "code": "invalid_input",
+        "message": "Input for setQuantity does not match its schema."
+      },
+      "ok": false,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": false,
+          "canSave": true,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 9999
+        }
+      }
+    }
+  },
+  {
+    "step": "precise fraction",
+    "request": "{\"command\":\"run\",\"action\":\"setQuantity\",\"input\":{\"quantity\":1.00000000000000000001}}",
+    "reply": {
+      "error": {
+        "code": "invalid_input",
+        "message": "Input for setQuantity does not match its schema."
+      },
+      "ok": false,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": false,
+          "canSave": true,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 9999
+        }
+      }
+    }
+  },
+  {
+    "step": "overflow",
+    "request": "{\"command\": \"run\", \"action\": \"setQuantity\", \"input\": {\"quantity\": 2147483648}}",
+    "reply": {
+      "error": {
+        "code": "invalid_input",
+        "message": "Input for setQuantity does not match its schema."
+      },
+      "ok": false,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": false,
+          "canSave": true,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 9999
+        }
+      }
+    }
+  },
+  {
+    "step": "missing",
+    "request": "{\"command\": \"run\", \"action\": \"setQuantity\"}",
+    "reply": {
+      "error": {
+        "code": "invalid_input",
+        "message": "Input for setQuantity does not match its schema."
+      },
+      "ok": false,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": false,
+          "canSave": true,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 9999
+        }
+      }
+    }
+  },
+  {
+    "step": "extra field",
+    "request": "{\"command\": \"run\", \"action\": \"setQuantity\", \"input\": {\"quantity\": 1, \"unit\": \"count\"}}",
+    "reply": {
+      "error": {
+        "code": "invalid_input",
+        "message": "Input for setQuantity does not match its schema."
+      },
+      "ok": false,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": false,
+          "canSave": true,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 9999
+        }
+      }
+    }
+  },
+  {
+    "step": "null input",
+    "request": "{\"command\": \"run\", \"action\": \"save\", \"input\": null}",
+    "reply": {
+      "error": {
+        "code": "invalid_input",
+        "message": "Input for save does not match its schema."
+      },
+      "ok": false,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": false,
+          "canSave": true,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 9999
+        }
+      }
+    }
+  },
+  {
+    "step": "malformed JSON",
+    "request": "{\"command\":",
+    "reply": {
+      "error": {
+        "code": "invalid_request",
+        "message": "Expected an ls or run request."
+      },
+      "ok": false,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": false,
+          "canSave": true,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 9999
+        }
+      }
+    }
+  },
+  {
+    "step": "trailing comma",
+    "request": "{\"command\":\"ls\",}",
+    "reply": {
+      "error": {
+        "code": "invalid_request",
+        "message": "Expected an ls or run request."
+      },
+      "ok": false,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": false,
+          "canSave": true,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 9999
+        }
+      }
+    }
+  },
+  {
+    "step": "leading zero",
+    "request": "{\"command\":\"run\",\"action\":\"setQuantity\",\"input\":{\"quantity\":01}}",
+    "reply": {
+      "error": {
+        "code": "invalid_request",
+        "message": "Expected an ls or run request."
+      },
+      "ok": false,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": false,
+          "canSave": true,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 9999
+        }
+      }
+    }
+  },
+  {
+    "step": "unrecognized command",
+    "request": "{\"command\": \"unsupported\"}",
+    "reply": {
+      "error": {
+        "code": "invalid_request",
+        "message": "Expected an ls or run request."
+      },
+      "ok": false,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": false,
+          "canSave": true,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 9999
+        }
+      }
+    }
+  },
+  {
+    "step": "read after errors",
+    "request": "{\"command\": \"ls\"}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": false,
+          "canSave": true,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 9999
+        }
+      }
+    }
+  },
+  {
+    "step": "integer-valued decimal",
+    "request": "{\"command\": \"run\", \"action\": \"setQuantity\", \"input\": {\"quantity\": 1.0}}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": true,
+          "canSave": true,
+          "product": {
+            "id": "desk-stand",
+            "name": "Desk Stand",
+            "quantity": 0
+          },
+          "quantity": 1
+        }
+      }
+    }
+  }
+]

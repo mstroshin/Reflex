@@ -1,0 +1,123 @@
+# Linux and Windows only. Apple platforms, Android and Web are built and tested locally on a Mac.
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux · GTK 4
+    runs-on: ubuntu-latest
+    container: swift:6.4.2-noble
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install GTK 4 and a virtual display
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            libgtk-4-dev pkg-config python3 xvfb xauth dbus dbus-x11 imagemagick
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            core/.build
+            desktop/.build
+          key: linux-swift-6.4.2-${{ hashFiles('core/Package.swift', 'desktop/Package.swift', 'desktop/Package.resolved') }}
+
+      - name: Build the core
+        run: swift build --package-path core
+
+      - name: Test the core
+        run: swift test --package-path core
+
+      - name: Behavior tests on the headless CLI
+        env:
+          REFLEX_UNSANDBOXED: "1"
+        run: python3 -m unittest tests.test_behavior -v
+
+      - name: Build the GTK host
+        run: swift build --package-path desktop
+
+      - name: Behavior tests on the GTK host
+        env:
+          REFLEX_HOSTS: linux
+          GSK_RENDERER: cairo
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1024x768x24" python3 -m unittest tests.test_behavior.HostReplies -v
+
+      - name: Screenshots
+        env:
+          GSK_RENDERER: cairo
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1024x768x24" python3 tools/screenshot.py linux --out screenshots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-screenshots
+          path: screenshots
+          if-no-files-found: ignore
+
+  windows:
+    name: Windows · WinUI 3
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: compnerd/gha-setup-swift@v0.5.1
+        with:
+          swift-version: swift-6.4.2-release
+          swift-build: 6.4.2-RELEASE
+
+      - run: swift --version
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            core/.build
+            desktop/.build
+          key: windows-swift-6.4.2-${{ hashFiles('core/Package.swift', 'desktop/Package.swift', 'desktop/Package.resolved') }}
+
+      - name: Build the core
+        run: swift build --package-path core
+
+      - name: Test the core
+        run: swift test --package-path core
+
+      - name: Behavior tests on the headless CLI
+        env:
+          REFLEX_UNSANDBOXED: "1"
+        run: python -m unittest tests.test_behavior -v
+
+      - name: Build the WinUI host
+        run: swift build --package-path desktop
+
+      - name: Install the Windows App Runtime 1.5
+        run: |
+          Invoke-WebRequest https://aka.ms/windowsappsdk/1.5/latest/windowsappruntimeinstall-x64.exe -OutFile "$env:RUNNER_TEMP\runtime.exe"
+          & "$env:RUNNER_TEMP\runtime.exe" --quiet --force
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Behavior tests on the WinUI host
+        env:
+          REFLEX_HOSTS: windows
+        run: python -m unittest tests.test_behavior.HostReplies -v
+
+      - name: Screenshots
+        run: python tools/screenshot.py windows --out screenshots
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-screenshots
+          path: screenshots
+          if-no-files-found: ignore

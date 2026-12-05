@@ -1,0 +1,656 @@
+[
+  {
+    "step": "list",
+    "request": "{\"command\": \"ls\"}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "reload",
+            "title": "Reload inventory"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "type": "object"
+            },
+            "name": "openProduct",
+            "title": "Open product"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.list",
+        "state": {
+          "products": [
+            {
+              "id": "usb-c-cable",
+              "name": "USB-C Cable",
+              "quantity": 2
+            },
+            {
+              "id": "desk-stand",
+              "name": "Desk Stand",
+              "quantity": 0
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "step": "unknown product",
+    "request": "{\"command\": \"run\", \"action\": \"openProduct\", \"input\": {\"id\": \"missing\"}}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "reload",
+            "title": "Reload inventory"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "type": "object"
+            },
+            "name": "openProduct",
+            "title": "Open product"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.list",
+        "state": {
+          "products": [
+            {
+              "id": "usb-c-cable",
+              "name": "USB-C Cable",
+              "quantity": 2
+            },
+            {
+              "id": "desk-stand",
+              "name": "Desk Stand",
+              "quantity": 0
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "step": "open",
+    "request": "{\"command\": \"run\", \"action\": \"openProduct\", \"input\": {\"id\": \"usb-c-cable\"}}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": true,
+          "canSave": false,
+          "product": {
+            "id": "usb-c-cable",
+            "name": "USB-C Cable",
+            "quantity": 2
+          },
+          "quantity": 2
+        }
+      }
+    }
+  },
+  {
+    "step": "hidden action",
+    "request": "{\"command\": \"run\", \"action\": \"reload\"}",
+    "reply": {
+      "error": {
+        "code": "unknown_action",
+        "message": "Action reload is unavailable on this screen."
+      },
+      "ok": false,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": true,
+          "canSave": false,
+          "product": {
+            "id": "usb-c-cable",
+            "name": "USB-C Cable",
+            "quantity": 2
+          },
+          "quantity": 2
+        }
+      }
+    }
+  },
+  {
+    "step": "increment",
+    "request": "{\"command\": \"run\", \"action\": \"increment\"}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": true,
+          "canSave": true,
+          "product": {
+            "id": "usb-c-cable",
+            "name": "USB-C Cable",
+            "quantity": 2
+          },
+          "quantity": 3
+        }
+      }
+    }
+  },
+  {
+    "step": "back with draft",
+    "request": "{\"command\": \"run\", \"action\": \"goBack\"}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "reload",
+            "title": "Reload inventory"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "type": "object"
+            },
+            "name": "openProduct",
+            "title": "Open product"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.list",
+        "state": {
+          "products": [
+            {
+              "id": "usb-c-cable",
+              "name": "USB-C Cable",
+              "quantity": 2
+            },
+            {
+              "id": "desk-stand",
+              "name": "Desk Stand",
+              "quantity": 0
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "step": "reopen",
+    "request": "{\"command\": \"run\", \"action\": \"openProduct\", \"input\": {\"id\": \"usb-c-cable\"}}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": true,
+          "canSave": false,
+          "product": {
+            "id": "usb-c-cable",
+            "name": "USB-C Cable",
+            "quantity": 2
+          },
+          "quantity": 2
+        }
+      }
+    }
+  },
+  {
+    "step": "invalid quantity",
+    "request": "{\"command\": \"run\", \"action\": \"setQuantity\", \"input\": {\"quantity\": -1}}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": true,
+          "canSave": false,
+          "error": "Enter a quantity from 0 to 9,999.",
+          "product": {
+            "id": "usb-c-cable",
+            "name": "USB-C Cable",
+            "quantity": 2
+          },
+          "quantity": 2
+        }
+      }
+    }
+  },
+  {
+    "step": "edit",
+    "request": "{\"command\": \"run\", \"action\": \"setQuantity\", \"input\": {\"quantity\": 6}}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": true,
+          "canSave": true,
+          "product": {
+            "id": "usb-c-cable",
+            "name": "USB-C Cable",
+            "quantity": 2
+          },
+          "quantity": 6
+        }
+      }
+    }
+  },
+  {
+    "step": "save",
+    "request": "{\"command\": \"run\", \"action\": \"save\"}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "decrement",
+            "title": "Decrease quantity"
+          },
+          {
+            "name": "increment",
+            "title": "Increase quantity"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "quantity": {
+                  "maximum": 2147483647,
+                  "minimum": -2147483648,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "name": "setQuantity",
+            "title": "Set quantity"
+          },
+          {
+            "name": "save",
+            "title": "Save quantity"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.detail",
+        "state": {
+          "canDecrement": true,
+          "canIncrement": true,
+          "canSave": false,
+          "product": {
+            "id": "usb-c-cable",
+            "name": "USB-C Cable",
+            "quantity": 6
+          },
+          "quantity": 6
+        }
+      }
+    }
+  },
+  {
+    "step": "back",
+    "request": "{\"command\": \"run\", \"action\": \"goBack\"}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "reload",
+            "title": "Reload inventory"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "type": "object"
+            },
+            "name": "openProduct",
+            "title": "Open product"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.list",
+        "state": {
+          "products": [
+            {
+              "id": "usb-c-cable",
+              "name": "USB-C Cable",
+              "quantity": 6
+            },
+            {
+              "id": "desk-stand",
+              "name": "Desk Stand",
+              "quantity": 0
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "step": "reload",
+    "request": "{\"command\": \"run\", \"action\": \"reload\"}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "reload",
+            "title": "Reload inventory"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "type": "object"
+            },
+            "name": "openProduct",
+            "title": "Open product"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "inventory.list",
+        "state": {
+          "products": [
+            {
+              "id": "usb-c-cable",
+              "name": "USB-C Cable",
+              "quantity": 6
+            },
+            {
+              "id": "desk-stand",
+              "name": "Desk Stand",
+              "quantity": 0
+            }
+          ]
+        }
+      }
+    }
+  }
+]
