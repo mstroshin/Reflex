@@ -179,6 +179,9 @@ class Browser(Live):
             stdout=subprocess.DEVNULL,
         )
         atexit.register(self.relay.terminate)
+        time.sleep(0.5)
+        if self.relay.poll() is not None:
+            raise RuntimeError("web: tools/web_host.py exited; is another relay using its ports?")
         self.page = None
 
     def start(self, save_failures):
