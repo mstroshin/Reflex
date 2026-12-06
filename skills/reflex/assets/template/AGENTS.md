@@ -66,6 +66,7 @@
 <!-- reflex:if windows -->
   - Windows — в CI.
 <!-- reflex:end -->
+- Перед отчётом прогоните `REFLEX_HOSTS=local python3 -m unittest tests.test_behavior`: CLI и все хосты, которые запускаются на этом Mac.
 <!-- reflex:if ios -->
 - iPhone владельца — только для его ручных проверок: тесты на нём не запускайте. После изменений iOS-приложения поставьте на него Release-сборку, если он подключён (команды в README).
 <!-- reflex:end -->

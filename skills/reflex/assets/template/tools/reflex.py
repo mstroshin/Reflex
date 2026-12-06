@@ -37,6 +37,28 @@ LIVE_PORTS = {
     "windows": 7336,
     # reflex:end
 }
+# The hosts that run on a Mac: REFLEX_HOSTS=local tests all of them.
+# reflex:if linux
+# The Linux host runs there with GTK from Homebrew.
+# reflex:end
+LOCAL_HOSTS = [
+    HEADLESS,
+    # reflex:if ios
+    "ios",
+    # reflex:end
+    # reflex:if macos
+    "macos",
+    # reflex:end
+    # reflex:if android
+    "android",
+    # reflex:end
+    # reflex:if web
+    "web",
+    # reflex:end
+    # reflex:if linux
+    "linux",
+    # reflex:end
+]
 
 
 def built_product(package, product, variable):

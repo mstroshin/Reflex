@@ -13,7 +13,7 @@ python3 <навык>/scripts/new_app.py Mira --platforms ios,macos,android --bun
 | `--platforms` | `all` | Через запятую: `ios`, `macos`, `android`, `windows`, `linux`, `web`. CLI есть всегда |
 | `--bundle-id` | `net.maxpax.<name>` | Bundle ID и Android application ID. Части — строчная латиница, цифры, `_`; ключевые слова Kotlin и Java нельзя |
 | `--dest` | `~/Workspace/Apps/<Name>` | Каталог должен не существовать или быть пустым. Генератор ничего не перезаписывает |
-| `--port-base` | `7331` | Первый debug-порт. Задайте другой, например `7431`, если приложение будет работать рядом с другим на Reflex |
+| `--port-base` | `7331` | Первый debug-порт. Генератор проверяет порты приложения и, если что-то на этом Mac уже отвечает на них, предупреждает и предлагает свободную базу. Пересоздайте приложение с ней: тесты иначе будут говорить с чужим приложением |
 | `--team` | команда единственного сертификата Apple Development | `DEVELOPMENT_TEAM` для подписи |
 | `--no-git` | — | Не создавать репозиторий |
 
@@ -39,7 +39,9 @@ swift build --package-path core && swift test --package-path core
 python3 -m unittest tests.test_behavior -v
 ```
 
-Затем по одной платформе за раз: собрать, установить, `REFLEX_HOSTS=<хост> python3 -m unittest tests.test_behavior`, снимок экрана. Перед отчётом пройдите сценарии на всех локальных хостах сразу: `REFLEX_HOSTS=ios,macos,android,web python3 -m unittest tests.test_behavior`.
+Затем по одной платформе за раз: собрать, установить, `REFLEX_HOSTS=<хост> python3 -m unittest tests.test_behavior`, снимок экрана. Перед отчётом пройдите сценарии одним запуском на CLI и всех хостах, которые запускаются на этом Mac: `REFLEX_HOSTS=local python3 -m unittest tests.test_behavior`.
+
+Первая сборка Web идёт 10–15 минут без вывода, Android и GTK — по несколько минут: запускайте их в фоне. Не меняйте Core, пока идут эти сборки, иначе они упадут на полпути.
 
 ## Как превратить Starter в своё приложение
 
@@ -51,5 +53,6 @@ python3 -m unittest tests.test_behavior -v
 ## Если генератор отказался
 
 - `already exists and is not empty` — выберите другой `--dest` или спросите пользователя. Не удаляйте чужой каталог.
+- `something already answers on …` — порт занят другим приложением или пробросом `adb forward`. Пересоздайте приложение с предложенной `--port-base` в пустом каталоге.
 - `xcodegen is not installed` — `brew install xcodegen`, затем `xcodegen` в `apple`.
 - `no Apple team found` — приложение соберётся для симулятора и Mac. Для iPhone задайте `DEVELOPMENT_TEAM` в `apple/project.yml` и запустите `xcodegen`.

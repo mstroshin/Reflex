@@ -1,4 +1,4 @@
-/// A note: the one domain value of the starter app.
+/// A note: the app's one domain value.
 public struct Note: Hashable, Identifiable, Sendable {
     public let id: String
     public let text: String

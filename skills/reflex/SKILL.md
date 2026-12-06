@@ -41,7 +41,8 @@ python3 scripts/new_app.py <Name> --platforms ios,macos,android,windows,linux,we
 
 ## Готово, когда
 
-- `swift test --package-path core` и `python3 -m unittest tests.test_behavior` проходят;
-- сценарии прошли на всех хостах приложения, которые поднимаются на этом Mac, а изменённые экраны проверены снимками;
+- `swift test --package-path core` проходит;
+- `REFLEX_HOSTS=local python3 -m unittest tests.test_behavior` проходит: CLI и все хосты приложения, которые запускаются на этом Mac;
+- изменённые экраны проверены снимками на каждой платформе;
 - README и `AGENTS.md` приложения описывают новое поведение;
 - в отчёте сказано, что проверено, что оставлено CI и что не проверено.

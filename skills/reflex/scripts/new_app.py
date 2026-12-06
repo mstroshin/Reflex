@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import socket
 import subprocess
 import sys
 
@@ -24,6 +25,9 @@ TEMPLATE_NAME = "Starter"
 TEMPLATE_BUNDLE_ID = "net.maxpax.starter"
 TEMPLATE_PORTS = ["7331", "7332", "7333", "7334", "7335", "7336", "8734"]
 TEMPLATE_TEAM = 'DEVELOPMENT_TEAM: ""'
+# Each platform's debug port as an offset from the base; Web also serves its page on 8734 + offset.
+PORT_OFFSETS = {"ios": 0, "android": 1, "macos": 2, "web": 3, "linux": 4, "windows": 5}
+WEB_HTTP_PORT = 8734
 
 # Which platforms need a path. The first matching prefix wins; other paths are always copied.
 PATH_PLATFORMS = [
@@ -223,6 +227,35 @@ def detect_team():
         return None
 
 
+def app_ports(chosen, port_base):
+    """The loopback ports the app's Debug builds and tests use, by name."""
+    offset = port_base - DEFAULT_PORT_BASE
+    ports = {platform: port_base + PORT_OFFSETS[platform] for platform in chosen}
+    if "web" in chosen:
+        ports["web page"] = WEB_HTTP_PORT + offset
+    return ports
+
+
+def port_in_use(port):
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=0.2):
+            return True
+    except OSError:
+        return False
+
+
+def busy_ports(chosen, port_base):
+    return {name: port for name, port in app_ports(chosen, port_base).items() if port_in_use(port)}
+
+
+def free_port_base(chosen):
+    """The first base from 7331 up in steps of 100 whose ports nothing on this Mac answers."""
+    for base in range(DEFAULT_PORT_BASE, 64132, 100):
+        if not busy_ports(chosen, base):
+            return base
+    return None
+
+
 def run_step(command, cwd, description):
     try:
         result = subprocess.run(command, cwd=cwd, capture_output=True, text=True)
@@ -265,6 +298,14 @@ def main(argv=None):
 
     print(f"Created {args.name} ({bundle_id}) in {destination}: {len(written)} files")
     print(f"Platforms: {', '.join(chosen)} and the headless CLI")
+    busy = busy_ports(chosen, args.port_base)
+    if busy:
+        listed = ", ".join(f"{port} ({name})" for name, port in busy.items())
+        print(f"warning: something already answers on {listed}. The behavior tests would talk to it "
+              "instead of this app.", file=sys.stderr)
+        suggestion = free_port_base(chosen)
+        if suggestion:
+            print(f"warning: stop it, or create the app again with --port-base {suggestion}, whose ports are free now.", file=sys.stderr)
     if apple:
         if not team:
             print("warning: no Apple team found; set DEVELOPMENT_TEAM in apple/project.yml to run on a device", file=sys.stderr)

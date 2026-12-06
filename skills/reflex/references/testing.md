@@ -32,9 +32,9 @@ JSON
 
 ```sh
 REFLEX_UPDATE_EXPECTED=1 python3 -m unittest tests.test_behavior   # ответы пишет CLI
-git diff tests/expected                                              # просмотреть
+git status --short tests/expected && git diff tests/expected         # новые файлы и изменения
 python3 -m unittest tests.test_behavior -v                           # CLI
-REFLEX_HOSTS=ios,macos,android,web python3 -m unittest tests.test_behavior.HostReplies -v
+REFLEX_HOSTS=local python3 -m unittest tests.test_behavior -v        # CLI и все хосты на этом Mac
 ```
 
 Ожидаемые ответы всегда пишет CLI, никогда не правьте их руками. Если хост отвечает иначе, чем CLI, ошибка в хосте или в Core, а не в ожидаемом ответе.
@@ -43,21 +43,22 @@ REFLEX_HOSTS=ios,macos,android,web python3 -m unittest tests.test_behavior.HostR
 
 | Переменная | Что делает |
 | --- | --- |
-| `REFLEX_HOSTS` | хосты через запятую: `cli` по умолчанию и ключи `LIVE_PORTS` |
+| `REFLEX_HOSTS` | хосты через запятую: `cli` по умолчанию, ключи `LIVE_PORTS` или `local` — CLI и все хосты, которые запускаются на Mac (`LOCAL_HOSTS` в `tools/reflex.py`). Список заменяет значение по умолчанию: CLI проверяется, только если он в списке |
 | `REFLEX_UPDATE_EXPECTED=1` | перезаписать `tests/expected` из CLI |
 | `REFLEX_UNSANDBOXED=1` | запускать CLI без Seatbelt; только Linux и Windows в CI |
 | `REFLEX_SIMULATOR` | UDID симулятора, если загружено несколько |
 | `REFLEX_READY_TIMEOUT` | сколько секунд ждать debug-сокет после запуска, по умолчанию 60 |
 | `REFLEX_CLI`, `REFLEX_DESKTOP`, `REFLEX_MACOS_APP` | путь к собранному CLI, desktop-хосту, бинарнику macOS-приложения |
 | `ADB` | путь к `adb`, если его нет в `PATH` |
+| `ANDROID_SERIAL` | устройство для `adb` и тестов, если подключено несколько |
 
 ## Если сценарий падает
 
-- `another app still answers on <port>` — порт занят другим приложением: старой сборкой, другим приложением на Reflex с той же базой портов, приложением на другом симуляторе. Завершите его или создайте приложение с другим `--port-base`.
-- `no debug socket on <port>` — приложение не собрано в Debug, не установлено, упало при запуске или не получило `--reflex-debug`. Для Android проверьте `adb forward --list`, для Web — что собрана `web/dist-debug` и свободны порты 7334 и 8734.
+- `another app still answers on <port>` — порт занят другим приложением: забытым процессом после ручного запуска, старой сборкой на симуляторе или эмуляторе, другим приложением на Reflex с той же базой портов, пробросом `adb forward`. Найдите его (`lsof -nP -iTCP:<port> -sTCP:LISTEN`, `adb forward --list`) и завершите, если оно ваше. Чужое не трогайте: пересоздайте приложение с другим `--port-base`.
+- `no debug socket on <port>` — приложение не собрано в Debug, не установлено, упало при запуске или не получило `--reflex-debug`. Для Android проверьте `adb forward --list`, для Web — что собрана `web/dist-debug` и свободны debug-порт Web и порт страницы (по умолчанию 7334 и 8734).
 - `Network guard did not kill the probe` — Seatbelt недоступен. На Mac это не должно случаться; не отключайте его через `REFLEX_UNSANDBOXED`.
 - Ответ хоста отличается от ожидаемого — сравните поле за полем. Частые причины: хост принимает решение сам, хост не обновил копию состояния после запроса, проекция в интроспекции отличается от состояния.
 
 ## Родные проверки
 
-Сценарии проверяют поведение. Отрисовку, клавиатуру, жесты и системное «назад» агент проверяет сам на симуляторе, эмуляторе и в браузере: запустить с `--reflex-debug --reflex-reset`, привести экран в нужное состояние через `tools/reflex.py`, сделать снимок (команды в [platforms.md](platforms.md)) и посмотреть его. Клавиатуру проверяют вводом событий: на Android `adb shell input tap X Y` и `adb shell input swipe`, в Web через Playwright, в iOS-симуляторе через XCUITest. Поле ввода должно быть видно над клавиатурой, а тап по фону и прокрутка списка должны её скрывать.
+Сценарии проверяют поведение. Отрисовку, клавиатуру, жесты и системное «назад» агент проверяет сам на симуляторе, эмуляторе и в браузере: запустить с `--reflex-debug --reflex-reset`, привести экран в нужное состояние через `tools/reflex.py`, сделать снимок (команды в [platforms.md](platforms.md)) и посмотреть его. Клавиатуру проверяют вводом событий: на Android `adb shell input tap X Y` и `adb shell input swipe`, в Web командами `click`, `fill` и `press` скрипта `web/scripts/browser.mjs`. В iOS-симуляторе нет команды для тапов, а UI-тестов в шаблоне нет: проверьте в коде `keyboardDismissMode`, распознаватель тапа в `AppDelegate.swift` и `keyboardLayoutGuide`, а на снимке — что поле ввода над клавиатурой. Если приложению нужны проверки жестов на iOS, добавьте цель XCUITest в `apple/project.yml`. Поле ввода должно быть видно над клавиатурой, а тап по фону и прокрутка списка должны её скрывать.

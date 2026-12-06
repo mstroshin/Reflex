@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import py_compile
 import re
+import socket
 import tempfile
 import unittest
 
@@ -116,6 +117,16 @@ class Generate(unittest.TestCase):
         self.assertTrue((app / "android/app/src/main/kotlin/net/maxpax/starter2/MainActivity.kt").exists())
         gradle = (app / "android/app/build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn('applicationId = "net.maxpax.starter2"', gradle)
+
+    def test_busy_ports(self):
+        self.assertEqual(new_app.app_ports(["ios", "web"], 7431), {"ios": 7431, "web": 7434, "web page": 8834})
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            listener.listen()
+            port = listener.getsockname()[1]
+            base = port - new_app.PORT_OFFSETS["macos"]
+            self.assertEqual(new_app.busy_ports(["macos"], base), {"macos": port})
+            self.assertNotEqual(new_app.free_port_base(["macos"]), base)
 
     def test_invalid_input(self):
         for name, bundle_id in (("mira", "net.maxpax.mira"), ("Mira App", "net.maxpax.mira"),

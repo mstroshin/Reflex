@@ -80,8 +80,5 @@ struct NoteView {
             button(.class("destructive")) { "Delete note" }
                 .onClick { host.send(NoteViewModel.Action.delete) }
         }
-        .onKeyDown { event in
-            if event.key == "Escape" { host.send(AppNavigator.Action.goBack) }
-        }
     }
 }

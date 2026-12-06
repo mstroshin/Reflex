@@ -6,7 +6,7 @@
 
 - **iOS:** минимум iOS 26, только современный UIKit, не SwiftUI.
   - Списки на `UICollectionView` с compositional layout и diffable data source.
-  - Кнопки на `UIButton.Configuration`.
+  - Кнопки на `UIButton.Configuration`. Кнопки в панели навигации — `UIBarButtonItem`: iOS 26 сам рисует их на стекле.
   - Обновление экранов в `updateProperties()` и другие актуальные API iOS 26.
   - Liquid Glass там, где UIKit даёт его как системное поведение: панели, стеклянные конфигурации кнопок, `UIGlassEffect`. Не рисуйте стекло сами.
 - **macOS:** минимум macOS 26, только AppKit. Не Catalyst и не SwiftUI.

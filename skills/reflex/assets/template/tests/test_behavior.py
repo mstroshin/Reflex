@@ -1,7 +1,8 @@
 """Drives every selected host through the same journeys and compares each reply with tests/expected.
 
-REFLEX_HOSTS picks the hosts, comma-separated: cli (the default) or any live host in tools/reflex.py.
-Live hosts must be built; mobile apps must be installed on a booted simulator or emulator.
+REFLEX_HOSTS picks the hosts, comma-separated: cli (the default), any live host in tools/reflex.py, or
+local for the CLI and every host that runs on a Mac. Live hosts must be built; mobile apps must be
+installed on a booted simulator or emulator.
 
 REFLEX_UPDATE_EXPECTED=1 rewrites tests/expected from the headless CLI. The checks in
 ExpectedReplies still run against the new files, so review a behavior change there as well.
@@ -15,9 +16,14 @@ from pathlib import Path
 import unittest
 
 from tests.hosts import make_host
+from tools.reflex import LOCAL_HOSTS
 
 EXPECTED = Path(__file__).resolve().parent / "expected"
-HOSTS = [name.strip() for name in os.environ.get("REFLEX_HOSTS", "cli").split(",") if name.strip()]
+HOSTS = [
+    host
+    for name in os.environ.get("REFLEX_HOSTS", "cli").split(",") if name.strip()
+    for host in (LOCAL_HOSTS if name.strip() == "local" else [name.strip()])
+]
 UPDATE = os.environ.get("REFLEX_UPDATE_EXPECTED") == "1"
 
 

@@ -57,7 +57,7 @@
 
 ## Проверка поведения
 
-В `tests/expected` лежат ожидаемые ответы для каждого шага сценариев из `tests/test_behavior.py`. Тест сначала проверяет сами ожидаемые ответы, затем проводит каждый выбранный хост через те же шаги и сравнивает каждый ответ целиком. Хосты выбирает переменная `REFLEX_HOSTS`: `cli` по умолчанию или любые хосты из `tools/reflex.py`. Перед каждым сценарием приложение перезапускается с отладочными параметрами: открыть сокет, вернуть исходные заметки, отклонить следующие N сохранений.
+В `tests/expected` лежат ожидаемые ответы для каждого шага сценариев из `tests/test_behavior.py`. Тест сначала проверяет сами ожидаемые ответы, затем проводит каждый выбранный хост через те же шаги и сравнивает каждый ответ целиком. Хосты выбирает переменная `REFLEX_HOSTS` через запятую: `cli` по умолчанию, любые хосты из `LIVE_PORTS` в `tools/reflex.py` или `local` — CLI и все хосты, которые запускаются на Mac. CLI проверяется, только если он есть в списке. Перед каждым сценарием приложение перезапускается с отладочными параметрами: открыть сокет, вернуть исходные заметки, отклонить следующие N сохранений.
 
 ```sh
 swift build --package-path core
@@ -94,6 +94,12 @@ JSON
 
 Ошибка запроса возвращает `ok: false` и `error.code`: `invalid_request`, `unknown_action` или `invalid_input`. Ошибки предметной области, например неудачное сохранение, видны в `screen.state.error`, а запрос получает `ok: true`.
 
+Перед отчётом сценарии проходят одним запуском на CLI и всех хостах, которые поднимаются на этом Mac:
+
+```sh
+REFLEX_HOSTS=local python3 -m unittest tests.test_behavior
+```
+
 ## Приложения
 
 Debug-сборки принимают отладочные параметры и открывают сокет интроспекции на `127.0.0.1`. Сокет принимает один запрос на соединение и отвечает на главном потоке, поэтому действие из `run` сразу видно на экране. В Release-сборках сокета и параметров нет.
@@ -122,12 +128,14 @@ tools/reflex.py <хост> run openNote '{"id":"1"}'
 Схема `Starter-iOS` — приложение на современном UIKit для iOS 26: список на `UICollectionView` с compositional layout и diffable data source, кнопки на `UIButton.Configuration` со стеклом, поле новой заметки на Liquid Glass над клавиатурой. Экраны обновляются в `updateProperties()`, где UIKit сам отслеживает `@Observable`. Клавиатура скрывается по нажатию на фон и при прокрутке списка.
 
 ```sh
-xcodebuild -project apple/Starter.xcodeproj -scheme Starter-iOS -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath apple/build build
-xcrun simctl install booted apple/build/Build/Products/Debug-iphonesimulator/Starter.app
-REFLEX_HOSTS=ios python3 -m unittest tests.test_behavior
+xcrun simctl create "Starter iPhone 17" "iPhone 17"     # печатает UDID
+xcrun simctl boot <UDID>
+xcodebuild -project apple/Starter.xcodeproj -scheme Starter-iOS -destination 'platform=iOS Simulator,id=<UDID>' -derivedDataPath apple/build build
+xcrun simctl install <UDID> apple/build/Build/Products/Debug-iphonesimulator/Starter.app
+REFLEX_SIMULATOR=<UDID> REFLEX_HOSTS=ios python3 -m unittest tests.test_behavior
 ```
 
-Симулятор использует сеть Mac, поэтому порт `7331` доступен напрямую. Если загружено несколько симуляторов, укажите нужный в `REFLEX_SIMULATOR=<UDID>`. Тесты на iPhone владельца не запускаются; после изменений iOS-приложения на подключённый iPhone ставится Release-сборка:
+Симулятор использует сеть Mac, поэтому порт `7331` доступен напрямую. Отдельный симулятор не путается с другими загруженными, а `REFLEX_SIMULATOR` указывает тестам на него. Тесты на iPhone владельца не запускаются; после изменений iOS-приложения на подключённый iPhone ставится Release-сборка:
 
 ```sh
 xcodebuild -project apple/Starter.xcodeproj -scheme Starter-iOS -configuration Release -destination 'generic/platform=iOS' -derivedDataPath apple/build -allowProvisioningUpdates build
@@ -176,7 +184,7 @@ REFLEX_HOSTS=android python3 -m unittest tests.test_behavior
 
 ### Web
 
-Весь интерфейс написан на Swift с ElementaryUI и собирается Swift SDK для Embedded Wasm. TypeScript только запускает модуль, скрывает клавиатуру по нажатию на фон и при прокрутке, а в Debug-сборке передаёт запросы интроспекции. Страница не может слушать сокет, поэтому `tools/web_host.py` раздаёт Debug-сборку на `http://127.0.0.1:8734/?reflex-debug` и передаёт ей запросы с порта `7334`. Тест открывает страницу в headless Chromium через Playwright.
+Весь интерфейс написан на Swift с ElementaryUI и собирается Swift SDK для Embedded Wasm. TypeScript только запускает модуль, скрывает клавиатуру по нажатию на фон и при прокрутке, нажимает кнопку «назад» по Esc, а в Debug-сборке передаёт запросы интроспекции. Страница не может слушать сокет, поэтому `tools/web_host.py` раздаёт Debug-сборку на `http://127.0.0.1:8734/?reflex-debug` и передаёт ей запросы с порта `7334`. Тест открывает страницу в headless Chromium через Playwright. Первая сборка идёт 10–15 минут: SwiftPM собирает swift-syntax для макросов ElementaryUI.
 
 ```sh
 cd web && npm install && npx playwright install chromium

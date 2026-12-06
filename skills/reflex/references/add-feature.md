@@ -15,8 +15,9 @@
 
 1. Создайте `core/Sources/AppCore/<Имя>ViewModel.swift` по образцу `NoteViewModel.swift`: `@MainActor`, `@Observable` под `#if canImport(Observation)`, `State: Equatable, Sendable`, `Action: Sendable`, приватные `Message`, `Effect`, `update`. Конструктор `init` внутренний: экран создаёт только навигатор.
 2. Добавьте случай в `AppNavigator.Route` и в его `id`.
-3. Добавьте в навигатор приватный метод, который создаёт ViewModel со всеми зависимостями и кладёт маршрут в `stack`. Экран, с которого открывается новый, получает обратный вызов `callback(self) { $0.open<Имя>($1) }` в конструкторе и вызывает его из эффекта.
+3. Добавьте в навигатор приватный метод, который создаёт ViewModel со всеми зависимостями и кладёт маршрут в `stack`. Экран, с которого открывается новый, получает обратный вызов в конструкторе и вызывает его из эффекта: `callback(self) { $0.open<Имя>($1) }` со значением или `callback(self) { $0.open<Имя>() }` без значения.
 4. Если экран закрывается по результату действия, передайте ему обратный вызов, после которого навигатор убирает маршрут, как `deleted` у `note`.
+5. Если новый экран показывает данные другого экрана, например число заметок, держите их актуальными в Core: экран-источник сообщает навигатору об изменении, навигатор обновляет зависимый экран. На macOS список в боковой панели остаётся доступным, пока открыт другой экран, поэтому копия устареет, если её не обновлять.
 
 Ограничения Embedded Swift действуют всегда: без Foundation, key paths, `weak` и `Codable` вне `#if !hasFeature(Embedded)`.
 
@@ -64,11 +65,11 @@
    ```sh
    swift build --package-path core && swift test --package-path core
    REFLEX_UPDATE_EXPECTED=1 python3 -m unittest tests.test_behavior
-   git diff tests/expected
+   git status --short tests/expected && git diff tests/expected
    python3 -m unittest tests.test_behavior -v
    ```
 
-   Просмотрите diff: изменились только ответы, которые должны были измениться. Если поменялся список действий экрана, поменяются ответы всех сценариев, где он виден, — так и должно быть.
+   Новый сценарий — новый файл, его нет в `git diff`: откройте его целиком. В diff изменились только ответы, которые должны были измениться. Если поменялся список действий экрана, поменяются ответы всех сценариев, где он виден, — так и должно быть.
 4. Пройдите действие вручную: `tools/reflex.py cli` с NDJSON на stdin (см. [testing.md](testing.md)).
 
 ## 4. Хосты
@@ -79,9 +80,9 @@
 
 - Новый экран: `<Имя>ViewController: UIViewController, RouteViewController` по образцу `NoteViewController.swift`, `routeID` — `ObjectIdentifier(model)`. Отрисовка в `updateProperties()`: UIKit отслеживает прочитанный там `model.state`.
 - Новый маршрут: случай в `AppNavigationController.makeViewController(for:)`.
-- Действие: `UIButton(configuration: .glass())` или `.prominentGlass()` с `UIAction { [weak self] _ in self?.model.send(action: ...) }`. Списки — compositional layout и diffable data source, как в `NotesViewController.swift`.
+- Действие: `UIButton(configuration: .glass())` или `.prominentGlass()` с `UIAction { [weak self] _ in self?.model.send(action: ...) }`. Действие в панели навигации — `UIBarButtonItem` с `primaryAction`. Списки — compositional layout и diffable data source, как в `NotesViewController.swift`.
 - Клавиатура: тап по фону уже скрывает её во всём окне; у прокручиваемого экрана `keyboardDismissMode = .onDrag`, у списка `.interactive`.
-- Новые файлы попадают в проект только после `xcodegen` в `apple`.
+- Новые файлы попадают в проект только после `xcodegen` в `apple`. iOS и macOS собираются в общий `apple/build`: по очереди, не параллельно.
 
 ### macOS — `apple/macOS`
 
@@ -105,6 +106,7 @@
 
 - `Sources/AppDesktop/DesktopHost.swift`: случай в `Screen` с состоянием экрана, его вычисление в `refresh()`, перегрузка `send(_ action: <Имя>ViewModel.Action)`, которая находит модель на вершине стека.
 - `Sources/AppDesktop/DesktopApp.swift`: `struct <Имя>View: View` и случай в `RootView`.
+- `tools/screenshot.py`: снимок нового экрана, чтобы CI сохранял его для Linux и Windows.
 
 ### Web — `web`
 
@@ -117,10 +119,10 @@
 Соберите каждый хост, установите и пройдите сценарии на всех локальных хостах, затем посмотрите снимок нового экрана на каждой платформе. Команды — [platforms.md](platforms.md).
 
 ```sh
-REFLEX_HOSTS=ios,macos,android,web python3 -m unittest tests.test_behavior
+REFLEX_HOSTS=local python3 -m unittest tests.test_behavior
 ```
 
-Linux и Windows проверит CI. GTK-хост можно проверить и на Mac: `REFLEX_HOSTS=linux`.
+`local` — это CLI и все хосты приложения, которые запускаются на Mac, включая GTK-хост для Linux. Windows проверит CI.
 
 ## Чеклист
 
@@ -129,7 +131,9 @@ Linux и Windows проверит CI. GTK-хост можно проверить
 - [ ] `swift test --package-path core`
 - [ ] `JOURNEYS`, `ExpectedReplies`, `tests/expected`, просмотренный diff
 - [ ] Каждый хост из `LIVE_PORTS`: экран, маршрут, действие, клавиатура
+- [ ] `tools/screenshot.py`, если есть Linux или Windows
 - [ ] `xcodegen`, если добавлены файлы в `apple`
-- [ ] Сценарии на всех локальных хостах, снимки экрана
+- [ ] `REFLEX_HOSTS=local`, снимки экрана на каждой платформе
+- [ ] Свои процессы, симулятор, приложение на эмуляторе и `adb forward` убраны
 - [ ] README и `AGENTS.md`, если поменялись экраны или зависимости
 - [ ] Release-сборка на подключённом iPhone владельца, если менялось iOS-приложение

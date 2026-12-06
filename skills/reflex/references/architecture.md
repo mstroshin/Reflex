@@ -2,7 +2,7 @@
 
 Одно ядро на Swift описывает поведение приложения: экраны, их состояние, действия пользователя, навигацию и контракты внешних зависимостей. Хост каждой платформы показывает состояние ядра родными средствами платформы и передаёт ядру ввод пользователя. То же ядро без интерфейса работает в headless CLI, а отладочные сборки приложений отвечают на те же JSON-запросы интроспекции через локальный сокет. Поэтому один сценарий проверяет поведение на всех платформах, и агент может управлять любым приложением без экрана. Основа — [архитектура Reflex от Shopify](https://shopify.engineering/reflex).
 
-Эталонная реализация — шаблон `assets/template` в этом навыке. Это приложение Starter, из которого генератор создаёт новые приложения. Второй пример — `examples/inventory` в репозитории Reflex. Пути ниже даны для приложения, созданного генератором.
+Эталонная реализация — шаблон `assets/template` в этом навыке. Это приложение Starter, из которого генератор создаёт новые приложения. Пути ниже даны для приложения, созданного генератором. В репозитории Reflex, откуда установлен навык, есть и второй пример с более длинным сценарием — `examples/inventory`; для работы он не нужен.
 
 ## Слои
 
@@ -73,6 +73,8 @@ public final class NoteViewModel {
 - **`Message`** — приватный: `viewAction(Action)` и результаты эффектов. Результат эффекта никогда не становится публичным действием.
 - **`Effect`** — приватное описание работы: хранилище, сеть, переход на другой экран. Эффект выполняется вне `update`, его результат возвращается в `update` как `Message`.
 - Ошибки предметной области лежат в `state.error` готовым текстом для пользователя. Тексты живут в Core, поэтому все платформы показывают одно и то же.
+- Текст, который зависит от значений, тоже готовит Core: формы множественного числа («1 note», «2 notes»), подписи с числами. Хост не склоняет и не собирает фразы.
+- Подтверждение опасного действия — тоже состояние Core: действие `clearAll` переводит экран в `confirmingClear`, а `confirmClear` и `cancelClear` завершают его. Хост показывает системный диалог, пока это состояние есть, и отправляет ответ действием. Так подтверждение видно в интроспекции и проверяется сценарием.
 - Весь Core изолирован в `@MainActor`. `@Observable` стоит под `#if canImport(Observation)`, потому что в Embedded Swift нет Observation.
 
 ### Навигация
@@ -211,7 +213,7 @@ iOS 26 и новее, только UIKit, без SwiftUI.
 
 - Экран обновляется в `updateProperties()`: UIKit 26 отслеживает `@Observable`, прочитанные в этом методе, и вызывает его снова при изменении.
 - Списки — `UICollectionView` с compositional layout (`UICollectionLayoutListConfiguration`) и `UICollectionViewDiffableDataSource`. Таблицы `UITableView` и ручные `reloadData` не используются.
-- Кнопки — `UIButton.Configuration`: `.prominentGlass()`, `.glass()` и другие системные стили.
+- Кнопки — `UIButton.Configuration`: `.prominentGlass()`, `.glass()` и другие системные стили. В панели навигации — `UIBarButtonItem`, iOS 26 рисует их на стекле сам.
 - Liquid Glass — только там, где UIKit даёт его как системное поведение: панели навигации, кнопки со стеклом, `UIGlassEffect` для плавающих панелей. Своих имитаций стекла нет.
 - `AppNavigationController` сопоставляет `navigator.stack` с контроллерами по `routeID` и вызывает `setViewControllers`, а в `didShow` отправляет `goBack`, если пользователь вернулся жестом или кнопкой.
 - Клавиатура: `keyboardDismissMode = .interactive` у списков и `.onDrag` у прокручиваемых экранов, тап по фону скрывает клавиатуру (`KeyboardDismissal` в `AppDelegate.swift`), поля ввода прикреплены к `keyboardLayoutGuide`.
@@ -220,7 +222,7 @@ iOS 26 и новее, только UIKit, без SwiftUI.
 
 macOS 26 и новее, только AppKit: не SwiftUI и не Catalyst.
 
-- `NSSplitViewController`: корневой экран в боковой панели, вершина стека в основной.
+- `NSSplitViewController`: корневой экран в боковой панели, вершина стека в основной. Боковая панель остаётся доступной, пока открыт другой экран, поэтому данные корня, которые показывает открытый экран, Core обновляет сам.
 - Списки — `NSTableView` с `NSTableViewDiffableDataSource`.
 - Изменения отслеживает `trackChanges` (`TrackChanges.swift`) на `withObservationTracking`.
 - Стеклянные кнопки (`bezelStyle = .glass`), панель инструментов, сочетания клавиш: Esc отправляет `goBack`.
@@ -239,12 +241,13 @@ Jetpack Compose, Core на Swift через swift-java.
 
 ### Web (`web`)
 
-ElementaryUI на Embedded Swift в Wasm. Весь интерфейс на Swift, TypeScript только запускает модуль, скрывает клавиатуру и в Debug-сборке передаёт запросы интроспекции.
+ElementaryUI на Embedded Swift в Wasm. Весь интерфейс на Swift, TypeScript только запускает модуль, скрывает клавиатуру, сопоставляет Esc с кнопкой «назад» и в Debug-сборке передаёт запросы интроспекции.
 
 - Представления ElementaryUI не изолированы, поэтому `WebHost` входит в главный актор через `onMainActor`. Это единственное небезопасное место: у `wasm32-unknown-wasip1` один поток.
 - Observation нет, поэтому `CoreHost` возвращает `Frame` — копию состояния всех экранов, а `@Reactive Snapshot` перерисовывает страницу.
 - Хранилище — `BrowserNoteStore` на `localStorage`.
 - Клавиатура: `pointerdown` вне полей ввода и `touchmove` снимают фокус (`src/main.ts`), `interactive-widget=resizes-content` в `index.html`.
+- Esc нажимает кнопку `button.back` текущего экрана (`src/main.ts`), где бы ни был фокус.
 
 ### Linux и Windows (`desktop`)
 
@@ -262,7 +265,7 @@ ElementaryUI на Embedded Swift в Wasm. Весь интерфейс на Swift
 | Модульные тесты Core | `core/Tests`, swift-testing, зависимости в памяти | `swift test --package-path core`: Mac и CI |
 | Ожидаемые ответы | `ExpectedReplies` в `tests/test_behavior.py`: что должно быть верно в `tests/expected` | вместе со сценариями |
 | Сценарии на CLI | `HostReplies` с `REFLEX_HOSTS=cli` | Mac и CI |
-| Сценарии на приложениях | `HostReplies` с `REFLEX_HOSTS=ios,macos,android,web,linux,windows` | iOS-симулятор, этот Mac, Android-эмулятор, headless Chromium, CI для Linux и Windows |
+| Сценарии на приложениях | `HostReplies` с `REFLEX_HOSTS=local` на Mac, `linux` и `windows` в CI | iOS-симулятор, этот Mac, Android-эмулятор, headless Chromium, GTK на Mac; CI для Linux и Windows |
 | Родное поведение | снимки экрана, клавиатура, жесты, системное «назад» | агент сам на симуляторе, эмуляторе и в браузере; CI сохраняет снимки Linux и Windows |
 
 Сценарий (`JOURNEYS`) — это число сохранений, которые должны упасть, и список шагов: подпись и запрос. Ожидаемые ответы пишет CLI (`REFLEX_UPDATE_EXPECTED=1`), разница просматривается в `git diff`, а `ExpectedReplies` проверяет смысл: какие экраны, какие поля, какие ошибки. Каждый хост проходит те же шаги, и каждый ответ сравнивается с ожидаемым целиком. Live-хост перезапускается перед каждым сценарием с `--reflex-debug --reflex-reset --reflex-save-failures N`.

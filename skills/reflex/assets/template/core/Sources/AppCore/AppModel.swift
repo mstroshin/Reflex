@@ -90,3 +90,18 @@ func callback<Owner: AnyObject, Value>(
     }
     #endif
 }
+
+/// Calls `body` with `owner` for as long as the owner exists: the form for a callback without a value,
+/// such as a screen telling the navigator that it is done.
+@MainActor
+func callback<Owner: AnyObject>(
+    _ owner: Owner, _ body: @escaping @MainActor (Owner) -> Void
+) -> @MainActor () -> Void {
+    #if hasFeature(Embedded)
+    return { body(owner) }
+    #else
+    return { [weak owner] in
+        if let owner { body(owner) }
+    }
+    #endif
+}
