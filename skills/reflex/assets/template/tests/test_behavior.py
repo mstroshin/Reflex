@@ -74,7 +74,7 @@ JOURNEYS = {
         ("malformed JSON", '{"command":'),
         ("unknown command", {"command": "rm"}),
         ("ls with a field", {"command": "ls", "screen": "notes"}),
-        ("unicode text", run("setDraft", text="Привет 👋 \"quoted\"\nline")),
+        ("unicode text", run("setDraft", text="Grüße 👋 \"quoted\"\nline")),
         ("read after errors", LS),
     ]),
 }
@@ -176,7 +176,7 @@ class ExpectedReplies(unittest.TestCase):
             with self.subTest(request=label):
                 self.assertEqual(replies[label]["error"]["code"], "invalid_request")
         state = self.screen(replies["unicode text"], "notes")["state"]
-        self.assertEqual(state["draft"], "Привет 👋 \"quoted\"\nline")
+        self.assertEqual(state["draft"], "Grüße 👋 \"quoted\"\nline")
         self.assertEqual(replies["read after errors"], replies["unicode text"])
 
 

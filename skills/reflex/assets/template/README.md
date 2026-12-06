@@ -1,63 +1,63 @@
 # Starter
 
-Приложение на архитектуре Reflex: одно ядро на Swift и родной интерфейс на каждой платформе. Ядро описывает экраны, действия, навигацию и зависимости, а хосты только показывают его состояние и передают ему ввод пользователя. Тот же сценарий проходит headless CLI без интерфейса, а отладочные сборки приложений отвечают на те же запросы интроспекции через локальный сокет.
+An app built on the Reflex architecture: one Swift core and a native interface on every platform. The core describes screens, actions, navigation and dependencies; the hosts only show its state and pass user input to it. The headless CLI runs the same scenarios without an interface, and Debug builds of the apps answer the same introspection requests over a local socket.
 
-Сейчас в приложении стартовый сценарий из двух экранов: список заметок с полем для новой заметки (`notes`) и экран заметки с удалением (`note`). Заметки хранятся локально: в JSON-файле, а в браузере в `localStorage`.
+For now the app has an initial two-screen scenario: a list of notes with a field for a new note (`notes`) and a note screen with deletion (`note`). Notes are stored locally: in a JSON file, or in `localStorage` in the browser.
 
-| Слой | Где |
+| Layer | Where |
 | --- | --- |
-| Core: экраны, действия, навигация, контракты зависимостей | `core/Sources/AppCore` |
-| Интроспекция | `core/Sources/AppIntrospection`, `core/Sources/IntrospectionKit`, `core/Sources/ReflexJSON` |
-| Хранилище в файле | `core/Sources/AppStorage` |
+| Core: screens, actions, navigation, dependency contracts | `core/Sources/AppCore` |
+| Introspection | `core/Sources/AppIntrospection`, `core/Sources/IntrospectionKit`, `core/Sources/ReflexJSON` |
+| File storage | `core/Sources/AppStorage` |
 | Headless CLI | `core/Sources/ReflexCLI` |
-| Сценарные тесты | `tests` |
+| Scenario tests | `tests` |
 
-| Платформа | Интерфейс | Каталог | Debug-порт |
+| Platform | Interface | Directory | Debug port |
 | --- | --- | --- | --- |
 <!-- reflex:if ios -->
 | iOS 26+ | UIKit | `apple/iOS` | `7331` |
 <!-- reflex:end -->
 <!-- reflex:if android -->
-| Android | Jetpack Compose, ядро через swift-java | `android` | `7332` |
+| Android | Jetpack Compose, core via swift-java | `android` | `7332` |
 <!-- reflex:end -->
 <!-- reflex:if macos -->
 | macOS 26+ | AppKit | `apple/macOS` | `7333` |
 <!-- reflex:end -->
 <!-- reflex:if web -->
-| Web | ElementaryUI, Embedded Swift в Wasm | `web` | `7334` через `tools/web_host.py` |
+| Web | ElementaryUI, Embedded Swift in Wasm | `web` | `7334` via `tools/web_host.py` |
 <!-- reflex:end -->
 <!-- reflex:if linux -->
-| Linux | GTK 4 через SwiftCrossUI | `desktop` | `7335` |
+| Linux | GTK 4 via SwiftCrossUI | `desktop` | `7335` |
 <!-- reflex:end -->
 <!-- reflex:if windows -->
-| Windows | WinUI 3 через SwiftCrossUI | `desktop` | `7336` |
+| Windows | WinUI 3 via SwiftCrossUI | `desktop` | `7336` |
 <!-- reflex:end -->
 
-Архитектура, контракты и правила описаны в навыке Reflex: `references/architecture.md` в репозитории Reflex. Агентам: `AGENTS.md`.
+The architecture, contracts and rules are described in the Reflex skill: `references/architecture.md` in the Reflex repository. For agents: `AGENTS.md`.
 
-## Как устроено
+## How it works
 
-Каждый экран — ViewModel в `AppCore` с публичным `state` только для чтения, типизированными действиями `Action` и одним входом `send(action:)`. Все изменения состояния проходят через приватный `update`: и действия экрана, и результаты работы зависимостей. Хранилище, сеть и другие внешние сервисы Core получает через протоколы в `AppDependencies`, а хосты передают реализации.
+Each screen is a ViewModel in `AppCore` with a public read-only `state`, typed `Action` values and a single entry point, `send(action:)`. Every state change goes through a private `update`: both the screen's actions and the results of dependency work. Core gets storage, network and other external services through protocols in `AppDependencies`, and the hosts pass in the implementations.
 
-Навигацией владеет `AppNavigator`: корневой экран `notes` и стек маршрутов `stack` над ним. Хост показывает ровно этот стек и сообщает о системном жесте «назад» действием `goBack`. После удаления заметки экран закрывает сам Core.
+`AppNavigator` owns navigation: the root `notes` screen and the `stack` of routes above it. The host shows exactly this stack and reports the system back gesture with the `goBack` action. After a note is deleted, Core closes its screen itself.
 
-Интроспекция находит активный экран: вершину стека или `notes`. Ответ содержит имя экрана, его состояние и доступные действия: сначала действия экрана, затем действия, которые ему явно передал навигатор (`goBack`, пока стек не пуст).
+Introspection finds the active screen: the top of the stack, or `notes`. The reply contains the screen name, its state and the available actions: the screen's own actions first, then the actions the navigator explicitly gave it (`goBack` while the stack is not empty).
 
-## Настройки Swift
+## Swift settings
 
-Ядро и все хосты собираются последним Swift из установленного Xcode в языковом режиме Swift 6 с `SWIFT_STRICT_CONCURRENCY = complete`. Включены `NonisolatedNonsendingByDefault` и `InferIsolatedConformances`, предупреждения считаются ошибками. Настройки нельзя ослаблять ни в одной цели: ограничения библиотек решаются в коде.
+The core and all hosts are built with the latest Swift from the installed Xcode, in the Swift 6 language mode with `SWIFT_STRICT_CONCURRENCY = complete`. `NonisolatedNonsendingByDefault` and `InferIsolatedConformances` are enabled, and warnings are treated as errors. These settings must not be relaxed in any target: library limitations are worked around in code.
 <!-- reflex:if android -->
 
-Для Android нужен тулчейн с swift.org той же версии, что в Xcode, и Swift SDK for Android: SDK работает только с этим тулчейном.
+Android needs a swift.org toolchain of the same version as Xcode's and the Swift SDK for Android: the SDK works only with that toolchain.
 <!-- reflex:end -->
 <!-- reflex:if web -->
 
-Для Web нужен тулчейн с swift.org той же версии, что в Xcode, и Swift SDK для Wasm: SDK работает только с этим тулчейном.
+Web needs a swift.org toolchain of the same version as Xcode's and the Swift SDK for Wasm: the SDK works only with that toolchain.
 <!-- reflex:end -->
 
-## Проверка поведения
+## Checking behavior
 
-В `tests/expected` лежат ожидаемые ответы для каждого шага сценариев из `tests/test_behavior.py`. Тест сначала проверяет сами ожидаемые ответы, затем проводит каждый выбранный хост через те же шаги и сравнивает каждый ответ целиком. Хосты выбирает переменная `REFLEX_HOSTS` через запятую: `cli` по умолчанию, любые хосты из `LIVE_PORTS` в `tools/reflex.py` или `local` — CLI и все хосты, которые запускаются на Mac. CLI проверяется, только если он есть в списке. Перед каждым сценарием приложение перезапускается с отладочными параметрами: открыть сокет, вернуть исходные заметки, отклонить следующие N сохранений.
+`tests/expected` holds the expected reply for every step of the scenarios in `tests/test_behavior.py`. The test first checks the expected replies themselves, then drives each selected host through the same steps and compares every reply in full. The `REFLEX_HOSTS` variable selects the hosts, comma-separated: `cli` by default, any host from `LIVE_PORTS` in `tools/reflex.py`, or `local` for the CLI and every host that runs on a Mac. The CLI is checked only if it is in the list. Before each scenario the app is relaunched with debug options: open the socket, restore the initial notes, reject the next N saves.
 
 ```sh
 swift build --package-path core
@@ -65,22 +65,22 @@ swift test --package-path core
 python3 -m unittest tests.test_behavior -v
 ```
 
-На macOS headless-процесс работает под Seatbelt: при любой сетевой операции он завершается.
+On macOS the headless process runs under Seatbelt: any network operation terminates it.
 <!-- reflex:if windows -->
-На Linux и Windows в CI Seatbelt нет, и тест запускается с `REFLEX_UNSANDBOXED=1`.
+Linux and Windows in CI have no Seatbelt, so there the test runs with `REFLEX_UNSANDBOXED=1`.
 <!-- reflex:end -->
 <!-- reflex:unless windows -->
-На Linux в CI Seatbelt нет, и тест запускается с `REFLEX_UNSANDBOXED=1`.
+Linux in CI has no Seatbelt, so there the test runs with `REFLEX_UNSANDBOXED=1`.
 <!-- reflex:end -->
 
-После изменения поведения перепишите ожидаемые ответы из CLI и просмотрите разницу. Проверки в `ExpectedReplies` выполняются и для новых файлов.
+After changing behavior, rewrite the expected replies from the CLI and review the diff. The checks in `ExpectedReplies` run for new files too.
 
 ```sh
 REFLEX_UPDATE_EXPECTED=1 python3 -m unittest tests.test_behavior
 git diff tests/expected
 ```
 
-Чтобы пройти сценарий вручную, запустите `tools/reflex.py cli`. Каждая строка запроса получает одну строку ответа, состояние сохраняется до конца сеанса.
+To walk through a scenario by hand, run `tools/reflex.py cli`. Each request line gets one reply line, and the state lasts until the end of the session.
 
 ```sh
 tools/reflex.py cli <<'JSON'
@@ -92,54 +92,54 @@ tools/reflex.py cli <<'JSON'
 JSON
 ```
 
-Ошибка запроса возвращает `ok: false` и `error.code`: `invalid_request`, `unknown_action` или `invalid_input`. Ошибки предметной области, например неудачное сохранение, видны в `screen.state.error`, а запрос получает `ok: true`.
+A request error returns `ok: false` and `error.code`: `invalid_request`, `unknown_action` or `invalid_input`. Domain errors, such as a failed save, show up in `screen.state.error`, and the request gets `ok: true`.
 
-Перед отчётом сценарии проходят одним запуском на CLI и всех хостах, которые поднимаются на этом Mac:
+Before reporting, run the scenarios in one go on the CLI and every host that starts on this Mac:
 
 ```sh
 REFLEX_HOSTS=local python3 -m unittest tests.test_behavior
 ```
 <!-- reflex:if ios -->
 
-Если загружено несколько симуляторов, добавьте `REFLEX_SIMULATOR=<UDID>`.
+If several simulators are booted, add `REFLEX_SIMULATOR=<UDID>`.
 <!-- reflex:end -->
 
-## Приложения
+## Apps
 
-Debug-сборки принимают отладочные параметры и открывают сокет интроспекции на `127.0.0.1`. Сокет принимает один запрос на соединение и отвечает на главном потоке, поэтому действие из `run` сразу видно на экране. В Release-сборках сокета и параметров нет.
+Debug builds accept debug options and open an introspection socket on `127.0.0.1`. The socket takes one request per connection and answers on the main thread, so an action from `run` shows up on screen right away. Release builds have neither the socket nor the options.
 
-Параметры запуска: `--reflex-debug` открывает сокет, `--reflex-reset` возвращает исходные заметки, `--reflex-save-failures N` отклоняет следующие N сохранений.
+Launch options: `--reflex-debug` opens the socket, `--reflex-reset` restores the initial notes, `--reflex-save-failures N` rejects the next N saves.
 <!-- reflex:if android -->
-На Android это extras интента `reflex_debug`, `reflex_reset` и `reflex_save_failures`.
+On Android these are the intent extras `reflex_debug`, `reflex_reset` and `reflex_save_failures`.
 <!-- reflex:end -->
 <!-- reflex:if web -->
-В Web это параметры адреса: `?reflex-debug&reflex-reset&reflex-save-failures=N`.
+On the Web these are URL parameters: `?reflex-debug&reflex-reset&reflex-save-failures=N`.
 <!-- reflex:end -->
 
 ```sh
-tools/reflex.py <хост> ls
-tools/reflex.py <хост> run openNote '{"id":"1"}'
+tools/reflex.py <host> ls
+tools/reflex.py <host> run openNote '{"id":"1"}'
 ```
 <!-- reflex:if ios macos -->
 
-### Xcode-проект
+### Xcode project
 
-Проект `apple/Starter.xcodeproj` собирается из `apple/project.yml` командой `xcodegen` (запустите её в `apple` после изменения `project.yml` или добавления файлов).
+The `apple/Starter.xcodeproj` project is generated from `apple/project.yml` by `xcodegen` (run it in `apple` after changing `project.yml` or adding files).
 <!-- reflex:if ios -->
 
 #### iOS
 
-Схема `Starter-iOS` — приложение на современном UIKit для iOS 26: список на `UICollectionView` с compositional layout и diffable data source, кнопки на `UIButton.Configuration` со стеклом, поле новой заметки на Liquid Glass над клавиатурой. Экраны обновляются в `updateProperties()`, где UIKit сам отслеживает `@Observable`. Клавиатура скрывается по нажатию на фон и при прокрутке списка.
+The `Starter-iOS` scheme is a modern UIKit app for iOS 26: a list on `UICollectionView` with a compositional layout and a diffable data source, glass buttons on `UIButton.Configuration`, and a Liquid Glass field for a new note above the keyboard. Screens update in `updateProperties()`, where UIKit tracks `@Observable` by itself. The keyboard is dismissed by tapping the background and by scrolling the list.
 
 ```sh
-xcrun simctl create "Starter iPhone 17" "iPhone 17"     # печатает UDID
+xcrun simctl create "Starter iPhone 17" "iPhone 17"     # prints the UDID
 xcrun simctl boot <UDID>
 xcodebuild -project apple/Starter.xcodeproj -scheme Starter-iOS -destination 'platform=iOS Simulator,id=<UDID>' -derivedDataPath apple/build build
 xcrun simctl install <UDID> apple/build/Build/Products/Debug-iphonesimulator/Starter.app
 REFLEX_SIMULATOR=<UDID> REFLEX_HOSTS=ios python3 -m unittest tests.test_behavior
 ```
 
-Симулятор использует сеть Mac, поэтому порт `7331` доступен напрямую. Отдельный симулятор не путается с другими загруженными, а `REFLEX_SIMULATOR` указывает тестам на него. Тесты на iPhone владельца не запускаются; после изменений iOS-приложения на подключённый iPhone ставится Release-сборка:
+The simulator shares the Mac's network, so port `7331` is reachable directly. A dedicated simulator doesn't get mixed up with other booted ones, and `REFLEX_SIMULATOR` points the tests at it. Tests are not run on the owner's iPhone; after changes to the iOS app, a Release build goes onto the connected iPhone:
 
 ```sh
 xcodebuild -project apple/Starter.xcodeproj -scheme Starter-iOS -configuration Release -destination 'generic/platform=iOS' -derivedDataPath apple/build -allowProvisioningUpdates build
@@ -151,7 +151,7 @@ xcrun devicectl device install app --device <UDID> apple/build/Build/Products/Re
 
 #### macOS
 
-Схема `Starter-macOS` — приложение на AppKit для macOS 26: `NSSplitViewController`, заметки в боковой панели на `NSTableView` с diffable data source, заметка в основной панели, стеклянные кнопки.
+The `Starter-macOS` scheme is an AppKit app for macOS 26: `NSSplitViewController`, the notes in a sidebar on `NSTableView` with a diffable data source, the note in the main pane, and glass buttons.
 
 ```sh
 xcodebuild -project apple/Starter.xcodeproj -scheme Starter-macOS -derivedDataPath apple/build build
@@ -163,9 +163,9 @@ REFLEX_HOSTS=macos python3 -m unittest tests.test_behavior
 
 ### Android
 
-`android/bridge` одновременно пакет Swift и Android-библиотека. Плагин jextract из swift-java в режиме JNI генерирует Java-классы для `AppSession`, а Gradle собирает разделяемые библиотеки Swift SDK for Android и кладёт их в APK вместе с рантаймом Swift. Compose читает состояние экранов из Swift после каждого действия. Ядро изолировано в главном акторе, поэтому Kotlin вызывает его только на главном потоке. Клавиатура скрывается по нажатию на фон и при прокрутке списка.
+`android/bridge` is both a Swift package and an Android library. The jextract plugin from swift-java generates Java classes for `AppSession` in JNI mode, and Gradle builds the shared libraries with the Swift SDK for Android and packs them into the APK together with the Swift runtime. Compose reads the screen state from Swift after every action. The core is isolated to the main actor, so Kotlin calls it only on the main thread. The keyboard is dismissed by tapping the background and by scrolling the list.
 
-Нужны тулчейн и Swift SDK for Android с swift.org, NDK r30, JDK 17 и Android SDK 36. Один раз подключите NDK к SDK и опубликуйте SwiftKitCore в локальный Maven (для этого нужен JDK 25):
+You need the toolchain and the Swift SDK for Android from swift.org, NDK r30, JDK 17 and Android SDK 36. Once, link the NDK to the SDK and publish SwiftKitCore to the local Maven repository (this step needs JDK 25):
 
 ```sh
 cd ~/Library/org.swift.swiftpm/swift-sdks/swift-6.4.2-RELEASE_android.artifactbundle/swift-android
@@ -182,13 +182,13 @@ JAVA_HOME=/path/to/jdk-17 ANDROID_HOME=~/Library/Android/sdk ./android/gradlew -
 REFLEX_HOSTS=android python3 -m unittest tests.test_behavior
 ```
 
-По умолчанию собирается ABI `arm64-v8a`. Другие ABI задаёт `-Preflex.abis=arm64-v8a,x86_64`, путь к тулчейну — `-Preflex.swift`, путь к SDK — `-Preflex.swiftSdk`.
+The `arm64-v8a` ABI is built by default. Set other ABIs with `-Preflex.abis=arm64-v8a,x86_64`, the toolchain path with `-Preflex.swift` and the SDK path with `-Preflex.swiftSdk`.
 <!-- reflex:end -->
 <!-- reflex:if web -->
 
 ### Web
 
-Весь интерфейс написан на Swift с ElementaryUI и собирается Swift SDK для Embedded Wasm. TypeScript только запускает модуль, скрывает клавиатуру по нажатию на фон и при прокрутке, нажимает кнопку «назад» по Esc, а в Debug-сборке передаёт запросы интроспекции. Страница не может слушать сокет, поэтому `tools/web_host.py` раздаёт Debug-сборку на `http://127.0.0.1:8734/?reflex-debug` и передаёт ей запросы с порта `7334`. Тест открывает страницу в headless Chromium через Playwright. Первая сборка идёт 10–15 минут: SwiftPM собирает swift-syntax для макросов ElementaryUI.
+The whole interface is written in Swift with ElementaryUI and built with the Swift SDK for Embedded Wasm. TypeScript only starts the module, dismisses the keyboard on a background tap and on scrolling, presses the back button on Esc and, in a Debug build, relays introspection requests. A page can't listen on a socket, so `tools/web_host.py` serves the Debug build at `http://127.0.0.1:8734/?reflex-debug` and relays requests to it from port `7334`. The test opens the page in headless Chromium through Playwright. The first build takes 10–15 minutes: SwiftPM builds swift-syntax for the ElementaryUI macros.
 
 ```sh
 cd web && npm install && npx playwright install chromium
@@ -196,30 +196,30 @@ PATH=~/Library/Developer/Toolchains/swift-6.4.2-RELEASE.xctoolchain/usr/bin:$PAT
 cd .. && REFLEX_HOSTS=web python3 -m unittest tests.test_behavior
 ```
 
-`npm run build` собирает Release в `web/dist`.
+`npm run build` builds Release into `web/dist`.
 <!-- reflex:end -->
 <!-- reflex:if linux windows -->
 
 <!-- reflex:if linux -->
 <!-- reflex:if windows -->
-### Linux и Windows
+### Linux and Windows
 
-`desktop` — один код интерфейса на SwiftCrossUI: GTK 4 на Linux и WinUI 3 на Windows.
+`desktop` is a single interface codebase on SwiftCrossUI: GTK 4 on Linux and WinUI 3 on Windows.
 <!-- reflex:end -->
 <!-- reflex:unless windows -->
 ### Linux
 
-`desktop` — интерфейс на SwiftCrossUI с GTK 4.
+`desktop` is the interface on SwiftCrossUI with GTK 4.
 <!-- reflex:end -->
 <!-- reflex:end -->
 <!-- reflex:unless linux -->
 ### Windows
 
-`desktop` — интерфейс на SwiftCrossUI с WinUI 3.
+`desktop` is the interface on SwiftCrossUI with WinUI 3.
 <!-- reflex:end -->
-Бэкенд задаётся явно, потому что SwiftPM 6.4 собирает зависимости `DefaultBackend` для всех платформ сразу.
+The backend is set explicitly because SwiftPM 6.4 builds the `DefaultBackend` dependencies for all platforms at once.
 <!-- reflex:if linux -->
-На macOS тот же код запускается с GTK из Homebrew и слушает порт `7335`, как Linux.
+On macOS the same code runs with GTK from Homebrew and listens on port `7335`, like Linux.
 
 ```sh
 brew install gtk4
@@ -229,7 +229,7 @@ REFLEX_HOSTS=linux python3 -m unittest tests.test_behavior
 <!-- reflex:end -->
 <!-- reflex:if windows -->
 
-На Windows нужны Swift для Windows той же версии и Windows App Runtime 1.5:
+Windows needs Swift for Windows of the same version and Windows App Runtime 1.5:
 
 ```powershell
 $env:SCUI_DEFAULT_BACKEND = "WinUIBackend"
@@ -241,14 +241,14 @@ $env:REFLEX_HOSTS = "windows"; $env:REFLEX_UNSANDBOXED = "1"; python -m unittest
 
 ## CI
 
-`.github/workflows/ci.yml` на `ubuntu-latest` собирает и тестирует ядро и проходит сценарии через CLI.
+`.github/workflows/ci.yml` on `ubuntu-latest` builds and tests the core and runs the scenarios through the CLI.
 <!-- reflex:if linux -->
-Там же собирается GTK-хост, сценарии проходят через живое приложение на виртуальном дисплее, а снимки экрана сохраняются как артефакты.
+It also builds the GTK host, runs the scenarios against the live app on a virtual display and saves screenshots as artifacts.
 <!-- reflex:end -->
 <!-- reflex:if windows -->
-Задача на `windows-latest` делает то же для WinUI-хоста.
+A job on `windows-latest` does the same for the WinUI host.
 <!-- reflex:end -->
 <!-- reflex:if ios macos android web -->
-Остальные платформы проверяются локально на Mac.
+The other platforms are checked locally on a Mac.
 <!-- reflex:end -->
-macOS-раннеры не используются: минуты CI на приватных репозиториях ограничены. Изменения только в Markdown и `docs` CI не запускают.
+macOS runners are not used: CI minutes on private repositories are limited. Changes only to Markdown and `docs` don't trigger CI.

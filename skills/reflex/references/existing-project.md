@@ -1,44 +1,44 @@
-# Перевести существующий проект на Reflex
+# Moving an existing project to Reflex
 
-Цель — один Core на Swift для поведения и родные хосты, которые только показывают его. Переход идёт по одному пользовательскому сценарию: каждый шаг оставляет приложение рабочим.
+The goal is one Swift Core for the behavior and native hosts that only show it. The move goes one user scenario at a time, and every step leaves the app working.
 
-## 1. Разведка
+## 1. Survey
 
-1. Найдите, где сейчас живёт поведение: ViewModel, контроллеры, сторы, сервисы. Отметьте, что из этого зависит от UI-фреймворка, Foundation и платформенных SDK.
-2. Найдите навигацию: кто решает, какой экран открыт, и где обрабатывается «назад».
-3. Найдите внешние зависимости: хранилище, сеть, время, системные сервисы.
-4. Сравните проект с [правилами владельца](owner-rules.md): SwiftUI на iOS или macOS, Catalyst и ослабленные настройки Swift — отдельные задачи. Назовите их владельцу и не смешивайте с переходом.
-5. Выберите первый сценарий: короткий, с изменением состояния, переходом между экранами и хотя бы одной зависимостью.
+1. Find where the behavior lives now: ViewModels, controllers, stores, services. Note which of them depend on the UI framework, Foundation and platform SDKs.
+2. Find the navigation: who decides which screen is open, and where "back" is handled.
+3. Find the external dependencies: storage, network, time, system services.
+4. Compare the project with [the owner's rules](owner-rules.md): SwiftUI on iOS or macOS, Catalyst and relaxed Swift settings are separate tasks. Name them to the owner and don't mix them into the move.
+5. Pick the first scenario: a short one, with a state change, a transition between screens and at least one dependency.
 
-## 2. Каркас рядом с приложением
+## 2. Scaffolding next to the app
 
-Создайте эталон генератором с теми же платформами во временном каталоге и перенесите из него в проект то, чего ещё нет:
+Generate a reference app with the same platforms in a temporary directory and bring into the project whatever it doesn't have yet:
 
 ```sh
-python3 <навык>/scripts/new_app.py <Name> --bundle-id <bundle> --platforms <платформы> --dest "$TMPDIR/<Name>-reference" --no-git
+python3 <skill>/scripts/new_app.py <Name> --bundle-id <bundle> --platforms <platforms> --dest "$TMPDIR/<Name>-reference" --no-git
 ```
 
-- `core/Package.swift` со строгими настройками и модулями `AppCore`, `ReflexJSON`, `IntrospectionKit`, `AppIntrospection`, `AppStorage`, `ReflexCLI`. `ReflexJSON` и `IntrospectionKit` переносятся без изменений.
-- `tests` и `tools/reflex.py` с портами приложения.
-- Debug-сокет каждого хоста: `apple/Shared/DebugServer.swift`, `android/app/src/debug`, `desktop/Sources/ReflexDebugServer`, `web/src/debug-bridge.ts` с `tools/web_host.py`.
-- Задачи CI для Core и CLI.
+- `core/Package.swift` with the strict settings and the modules `AppCore`, `ReflexJSON`, `IntrospectionKit`, `AppIntrospection`, `AppStorage`, `ReflexCLI`. `ReflexJSON` and `IntrospectionKit` move over unchanged.
+- `tests` and `tools/reflex.py` with the app's ports.
+- Each host's debug socket: `apple/Shared/DebugServer.swift`, `android/app/src/debug`, `desktop/Sources/ReflexDebugServer`, `web/src/debug-bridge.ts` with `tools/web_host.py`.
+- CI jobs for Core and the CLI.
 
-Если в проекте уже есть пакет ядра, оставьте его имя и границы модулей. Добавьте то, чего не хватает: строгие настройки, модуль интроспекции, CLI.
+If the project already has a core package, keep its name and module boundaries. Add what is missing: the strict settings, the introspection module, the CLI.
 
-## 3. Первый сценарий
+## 3. The first scenario
 
-1. Перенесите поведение экранов сценария в Core по контрактам из [architecture.md](architecture.md#core): `State`, `Action`, `send`, приватный `update`, эффекты, навигатор. Всё, что зависит от Foundation или SDK, уходит за протокол в `AppDependencies`.
-2. Добавьте узлы интроспекции и сценарий в `tests/test_behavior.py`, ожидаемые ответы из CLI.
-3. Переключите хосты на Core по [add-feature.md](add-feature.md#4-хосты): экран читает `state`, отправляет `Action`, навигация показывает стек навигатора. Старый код поведения этого сценария удаляется, а не остаётся параллельно.
-4. Пройдите сценарий на CLI и на каждом хосте, сделайте снимки экранов и сравните с поведением до перехода.
+1. Move the behavior of the scenario's screens into Core following the contracts in [architecture.md](architecture.md#core): `State`, `Action`, `send`, a private `update`, effects, the navigator. Everything that depends on Foundation or an SDK goes behind a protocol in `AppDependencies`.
+2. Add introspection nodes and a scenario in `tests/test_behavior.py`, with expected replies from the CLI.
+3. Switch the hosts to Core following [add-feature.md](add-feature.md#4-hosts): a screen reads `state` and sends an `Action`, and navigation shows the navigator's stack. The old behavior code for this scenario is deleted, not kept alongside.
+4. Run the scenario on the CLI and on every host, take screenshots and compare them with the behavior before the move.
 
-## 4. Остальные сценарии
+## 4. The remaining scenarios
 
-Переносите по одному сценарию тем же путём. Пока переход не закончен, корневой навигатор Core может владеть только перенесёнными экранами, а хост открывает остальные по-старому. В `AGENTS.md` проекта отметьте, какие экраны уже в Core.
+Move the remaining scenarios one at a time the same way. Until the move is finished, Core's root navigator may own only the moved screens, and the host opens the rest the old way. Note in the project's `AGENTS.md` which screens are already in Core.
 
-## 5. Завершение
+## 5. Finishing
 
-- Весь код поведения в Core, хосты только показывают.
-- Сценарии покрывают каждый экран и каждое действие.
-- README и `AGENTS.md` описывают проект так же, как в приложении из генератора.
-- CI собирает Core и проходит сценарии на CLI, а также на Linux и Windows, если они есть.
+- All behavior code is in Core; the hosts only show it.
+- The scenarios cover every screen and every action.
+- The README and `AGENTS.md` describe the project the same way as in an app from the generator.
+- CI builds Core and runs the scenarios on the CLI, and on Linux and Windows if the project has them.

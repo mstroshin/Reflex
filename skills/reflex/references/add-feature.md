@@ -1,39 +1,39 @@
-# Экран, действие, маршрут, зависимость
+# A screen, action, route or dependency
 
-Каждое изменение поведения проходит через все слои в одном порядке: Core → интроспекция → сценарий на CLI → каждый хост → сценарий на каждом хосте. Хосты приложения перечислены в `tools/reflex.py` (`LIVE_PORTS`). Образец каждого шага — экраны Starter: `notes` (список, поле ввода, действие с аргументом) и `note` (маршрут, действие с эффектом, закрытие экрана из Core).
+Every behavior change goes through all layers in the same order: Core → introspection → the scenario on the CLI → each host → the scenario on each host. The app's hosts are listed in `tools/reflex.py` (`LIVE_PORTS`). The model for every step is Starter's screens: `notes` (a list, an input field, an action with an argument) and `note` (a route, an action with an effect, Core closing the screen).
 
 ## 1. Core
 
-### Новое действие на существующем экране
+### A new action on an existing screen
 
-1. Добавьте случай в `Action` ViewModel: `case rename(String)`.
-2. Обработайте `.viewAction(.rename(...))` в `update`: измените `state` или верните `Effect`. Проверки и запреты — здесь.
-3. Если нужен эффект, добавьте случай в `Effect`, выполните его в `send` и верните результат в `update` новым случаем `Message`.
-4. Новые поля состояния добавьте в `State` с `fileprivate(set)`.
+1. Add a case to the ViewModel's `Action`: `case rename(String)`.
+2. Handle `.viewAction(.rename(...))` in `update`: change `state` or return an `Effect`. Validation and restrictions go here.
+3. If you need an effect, add a case to `Effect`, run it in `send` and return the result to `update` as a new `Message` case.
+4. Add new state fields to `State` with `fileprivate(set)`.
 
-### Новый экран и маршрут
+### A new screen and route
 
-1. Создайте `core/Sources/AppCore/<Имя>ViewModel.swift` по образцу `NoteViewModel.swift`: `@MainActor`, `@Observable` под `#if canImport(Observation)`, `State: Equatable, Sendable`, `Action: Sendable`, приватные `Message`, `Effect`, `update`. Конструктор `init` внутренний: экран создаёт только навигатор.
-2. Добавьте случай в `AppNavigator.Route` и в его `id`.
-3. Добавьте в навигатор приватный метод, который создаёт ViewModel со всеми зависимостями и кладёт маршрут в `stack`. Экран, с которого открывается новый, получает обратный вызов в конструкторе и вызывает его из эффекта: `callback(self) { $0.open<Имя>($1) }` со значением или `callback(self) { $0.open<Имя>() }` без значения.
-4. Если экран закрывается по результату действия, передайте ему обратный вызов, после которого навигатор убирает маршрут, как `deleted` у `note`.
-5. Найдите все места, которые разбирают маршруты, и решите для каждого, что делать с новым: `grep -rn "stack.last\|stack.removeAll\|case .note" core apple android desktop web`. В шаблоне это `AppNavigator.open` (он заменяет стек и не открывает экран повторно), `AppNavigator.deleted` (он убирает и зависимые экраны), выделение строки в боковой панели macOS (`NotesViewController.render()`), снимки `AppSession` на Android, `refresh()` и `frame` в desktop и Web. Компилятор находит только исчерпывающие `switch`, а не `if case`.
-6. Если новый экран показывает данные другого экрана, например число заметок, держите их актуальными в Core: экран-источник сообщает навигатору об изменении, навигатор обновляет зависимый экран. На macOS список в боковой панели остаётся доступным, пока открыт другой экран, поэтому копия устареет, если её не обновлять.
+1. Create `core/Sources/AppCore/<Name>ViewModel.swift` on the model of `NoteViewModel.swift`: `@MainActor`, `@Observable` under `#if canImport(Observation)`, `State: Equatable, Sendable`, `Action: Sendable`, private `Message`, `Effect` and `update`. The `init` is internal: only the navigator creates screens.
+2. Add a case to `AppNavigator.Route` and to its `id`.
+3. Add a private method to the navigator that creates the ViewModel with all its dependencies and pushes the route onto `stack`. The screen that opens the new one gets a callback in its initializer and calls it from an effect: `callback(self) { $0.open<Name>($1) }` with a value or `callback(self) { $0.open<Name>() }` without one.
+4. If the screen closes on the result of an action, pass it a callback after which the navigator removes the route, like `deleted` for `note`.
+5. Find every place that inspects routes and decide for each what to do with the new one: `grep -rn "stack.last\|stack.removeAll\|case .note" core apple android desktop web`. In the template these are `AppNavigator.open` (it replaces the stack and doesn't open a screen twice), `AppNavigator.deleted` (it also removes dependent screens), the row selection in the macOS sidebar (`NotesViewController.render()`), the `AppSession` snapshots on Android, and `refresh()` and `frame` in desktop and the Web. The compiler catches only exhaustive `switch` statements, not `if case`.
+6. If the new screen shows data from another screen, such as the number of notes, keep it current in Core: the source screen tells the navigator about the change, and the navigator updates the dependent screen. On macOS the sidebar list stays available while another screen is open, so a copy goes stale unless it is updated.
 
-Ограничения Embedded Swift действуют всегда: без Foundation, key paths, `weak` и `Codable` вне `#if !hasFeature(Embedded)`.
+The Embedded Swift restrictions always apply: no Foundation, key paths, `weak` or `Codable` outside `#if !hasFeature(Embedded)`.
 
-### Новая зависимость
+### A new dependency
 
-1. Объявите протокол в Core: `@MainActor public protocol Clock: AnyObject { func now() -> Int }`. Типы в нём — из Core или стандартной библиотеки.
-2. Добавьте поле в `AppDependencies` и передайте его через навигатор в ViewModel, которой он нужен.
-3. Реализуйте протокол для каждой среды:
-   - хосты с Foundation — в `core/Sources/AppStorage` или новом модуле рядом;
-   - Web — в `web/Sources/AppWeb`, без Foundation;
-   - CLI — детерминированная реализация в `ReflexCLI.swift` с данными из фикстуры;
-   - модульные тесты — в `core/Tests/AppCoreTests`.
-4. Соберите `AppDependencies` с новой реализацией в каждом хосте:
+1. Declare a protocol in Core: `@MainActor public protocol Clock: AnyObject { func now() -> Int }`. Its types come from Core or the standard library.
+2. Add a field to `AppDependencies` and pass it through the navigator to the ViewModel that needs it.
+3. Implement the protocol for every environment:
+   - hosts with Foundation — in `core/Sources/AppStorage` or a new module next to it;
+   - the Web — in `web/Sources/AppWeb`, without Foundation;
+   - the CLI — a deterministic implementation in `ReflexCLI.swift` with data from the fixture;
+   - unit tests — in `core/Tests/AppCoreTests`.
+4. Build `AppDependencies` with the new implementation in every host:
 
-   | Хост | Где |
+   | Host | Where |
    | --- | --- |
    | iOS, macOS | `apple/Shared/AppLaunch.swift` |
    | Android | `android/bridge/Sources/AppBridge/AppBridge.swift`, `AppSession.init` |
@@ -41,27 +41,27 @@
    | Web | `web/Sources/AppWeb/main.swift` |
    | CLI | `core/Sources/ReflexCLI/ReflexCLI.swift` |
 
-5. Если сценариям нужен сбой зависимости, добавьте обёртку по образцу `SaveFailureInjector`, параметр запуска во все хосты (таблица в [architecture.md](architecture.md#debug-сокет)) и поле в фикстуру CLI.
+5. If the scenarios need the dependency to fail, add a wrapper on the model of `SaveFailureInjector`, a launch option in every host (table in [architecture.md](architecture.md#debug-socket)) and a field in the CLI fixture.
 
-Асинхронная зависимость требует сигнала изменений и детерминированных ответов: см. раздел «Эффекты» в [architecture.md](architecture.md#эффекты).
+An asynchronous dependency needs a change signal and deterministic replies: see "Effects" in [architecture.md](architecture.md#effects).
 
-## 2. Интроспекция
+## 2. Introspection
 
-В `core/Sources/AppIntrospection/AppModel+Introspection.swift`:
+In `core/Sources/AppIntrospection/AppModel+Introspection.swift`:
 
-- для нового экрана — `extension <Имя>ViewModel { fileprivate var introspectionNode: IntrospectionNode }` с именем экрана в нижнем регистре, явной проекцией `state` и действиями;
-- для нового маршрута — случай в `AppNavigator.introspectionNode`, в `switch self.stack.last`;
-- для нового действия — описание в `actions`: `IntrospectionAction(...)` без ввода, `.text(...)` для строки, `.integer(...)` для целого. Порядок действий в списке — порядок в ответе.
+- for a new screen — `extension <Name>ViewModel { fileprivate var introspectionNode: IntrospectionNode }` with the screen name in lowercase, an explicit projection of `state` and the actions;
+- for a new route — a case in `AppNavigator.introspectionNode`, in `switch self.stack.last`;
+- for a new action — a description in `actions`: `IntrospectionAction(...)` without input, `.text(...)` for a string, `.integer(...)` for an integer. The order of actions in the list is their order in the reply.
 
-Необязательные поля состояния пропускайте, если значения нет. Имена экранов, действий и полей ввода — `camelCase` на английском, стабильные: на них опираются сценарии.
+Leave out optional state fields when there is no value. Screen, action and input field names are stable English `camelCase`: the scenarios rely on them.
 
-## 3. Тесты и CLI
+## 3. Tests and the CLI
 
-1. Модульный тест ViewModel в `core/Tests/AppCoreTests/AppCoreTests.swift`: swift-testing, `MemoryStore` или другая зависимость в памяти.
-2. Сценарий в `tests/test_behavior.py`:
-   - новый элемент в `JOURNEYS`: `"rename_note": (0, [("open", run("openNote", id="1")), ("rename", run("rename", text="New")), ...])`, или новые шаги в существующем сценарии;
-   - метод `test_<сценарий>` в `ExpectedReplies`, который проверяет смысл ответов: экран, поля состояния, список действий, ошибки.
-3. Сборка, ожидаемые ответы, проверка:
+1. A ViewModel unit test in `core/Tests/AppCoreTests/AppCoreTests.swift`: swift-testing, `MemoryStore` or another in-memory dependency.
+2. A scenario in `tests/test_behavior.py`:
+   - a new entry in `JOURNEYS`: `"rename_note": (0, [("open", run("openNote", id="1")), ("rename", run("rename", text="New")), ...])`, or new steps in an existing scenario;
+   - a `test_<scenario>` method in `ExpectedReplies` that checks what the replies mean: the screen, state fields, the list of actions, errors.
+3. Build, expected replies, check:
 
    ```sh
    swift build --package-path core && swift test --package-path core
@@ -70,72 +70,72 @@
    python3 -m unittest tests.test_behavior -v
    ```
 
-   Новый сценарий — новый файл, его нет в `git diff`: откройте его целиком. В diff изменились только ответы, которые должны были измениться. Если поменялся список действий экрана, поменяются ответы всех сценариев, где он виден, — так и должно быть.
-4. Пройдите действие вручную: `tools/reflex.py cli` с NDJSON на stdin (см. [testing.md](testing.md)).
+   A new scenario is a new file and doesn't show up in `git diff`: open it in full. In the diff, only the replies that were meant to change have changed. If a screen's list of actions changed, the replies of every scenario where it is visible change too, and that is expected.
+4. Walk through the action by hand: `tools/reflex.py cli` with NDJSON on stdin (see [testing.md](testing.md)).
 
-## 4. Хосты
+## 4. Hosts
 
-Каждый хост только показывает новое состояние и отправляет новое действие. Каждый хост ниже — если он есть в приложении.
+Each host only shows the new state and sends the new action. Each host below applies only if the app has it.
 
 ### iOS — `apple/iOS`
 
-- Новый экран: `<Имя>ViewController: UIViewController, RouteViewController` по образцу `NoteViewController.swift`, `routeID` — `ObjectIdentifier(model)`. Отрисовка в `updateProperties()`: UIKit отслеживает прочитанный там `model.state`.
-- Новый маршрут: случай в `AppNavigationController.makeViewController(for:)`.
-- Действие: `UIButton(configuration: .glass())` или `.prominentGlass()` с `UIAction { [weak self] _ in self?.model.send(action: ...) }`. Действие в панели навигации — `UIBarButtonItem` с `primaryAction`. Списки — compositional layout и diffable data source, как в `NotesViewController.swift`.
-- Клавиатура: тап по фону уже скрывает её во всём окне, а тап по `UIControl` или `UITextView` — нет; у прокручиваемого экрана `keyboardDismissMode = .onDrag`, у списка `.interactive`. Поле внизу экрана прикрепляйте к `view.keyboardLayoutGuide`.
-- Новые файлы попадают в проект только после `xcodegen` в `apple`. iOS и macOS собираются в общий `apple/build`: по очереди, не параллельно.
+- A new screen: `<Name>ViewController: UIViewController, RouteViewController` on the model of `NoteViewController.swift`, with `routeID` set to `ObjectIdentifier(model)`. Render in `updateProperties()`: UIKit tracks the `model.state` read there.
+- A new route: a case in `AppNavigationController.makeViewController(for:)`.
+- An action: `UIButton(configuration: .glass())` or `.prominentGlass()` with `UIAction { [weak self] _ in self?.model.send(action: ...) }`. An action in the navigation bar is a `UIBarButtonItem` with `primaryAction`. Lists use a compositional layout and a diffable data source, as in `NotesViewController.swift`.
+- Keyboard: a background tap already dismisses it across the window, but a tap on a `UIControl` or `UITextView` doesn't; a scrolling screen has `keyboardDismissMode = .onDrag`, a list has `.interactive`. Pin a field at the bottom of the screen to `view.keyboardLayoutGuide`.
+- New files get into the project only after `xcodegen` in `apple`. iOS and macOS build into the shared `apple/build`: one after the other, not in parallel.
 
 ### macOS — `apple/macOS`
 
-- Новый экран: `NSViewController` в `ContentPaneViewController.swift` или отдельном файле, отрисовка в `trackChanges { [weak self] in self?.render() }`.
-- Новый маршрут: случай в `ContentPaneViewController.makeViewController(for:)`.
-- Действие: `NSButton` с `bezelStyle = .glass`, сочетание клавиш через `keyEquivalent`.
-- После добавления файлов — `xcodegen` в `apple`.
+- A new screen: an `NSViewController` in `ContentPaneViewController.swift` or a separate file, rendering in `trackChanges { [weak self] in self?.render() }`.
+- A new route: a case in `ContentPaneViewController.makeViewController(for:)`.
+- An action: an `NSButton` with `bezelStyle = .glass`, a keyboard shortcut through `keyEquivalent`.
+- After adding files, run `xcodegen` in `apple`.
 
 ### Android — `android`
 
 1. `bridge/Sources/AppBridge/AppBridge.swift`:
-   - снимок экрана `public struct <Имя>Screen: Sendable` из простых типов (`String`, `Int`, `Bool`, массивы структур, необязательные значения);
-   - метод снимка `public func <имя>() -> <Имя>Screen?`, который возвращает значение, только когда экран на вершине стека;
-   - метод на каждое действие, весь код внутри `MainActor.assumeIsolated { ... }`.
-2. `app/src/main/kotlin/<пакет>/Core.kt`: `data class <Имя>Ui`, свойство `var <имя> by mutableStateOf<<Имя>Ui?>(null)`, его обновление в `refresh()`, функция на каждое действие через `send { session.<метод>() }`.
-   Особенности jextract: метод, который возвращает структуру, принимает `arena`; необязательное значение приходит как `Optional`; `Bool` поле `canAdd` читается как `isCanAdd`; Swift `Int` — это `Long`.
-3. `app/src/main/kotlin/<пакет>/MainActivity.kt`: `@Composable` экран, ветка в `AppNavigation` (самый верхний экран проверяется первым), `BackHandler` включён, пока открыт любой экран над корнем.
-4. Клавиатура: `dismissKeyboardOnTap` на фоне, снятие фокуса при прокрутке списка, `imePadding` у поля внизу.
+   - a screen snapshot `public struct <Name>Screen: Sendable` made of simple types (`String`, `Int`, `Bool`, arrays of structs, optionals);
+   - a snapshot method `public func <name>() -> <Name>Screen?` that returns a value only when the screen is on top of the stack;
+   - a method for every action, with all of its code inside `MainActor.assumeIsolated { ... }`.
+2. `app/src/main/kotlin/<package>/Core.kt`: a `data class <Name>Ui`, a property `var <name> by mutableStateOf<<Name>Ui?>(null)`, its update in `refresh()`, and a function for every action through `send { session.<method>() }`.
+   jextract quirks: a method that returns a struct takes an `arena`; an optional comes as `Optional`; a `Bool` field `canAdd` reads as `isCanAdd`; a Swift `Int` is a `Long`.
+3. `app/src/main/kotlin/<package>/MainActivity.kt`: a `@Composable` screen, a branch in `AppNavigation` (the topmost screen is checked first), and `BackHandler` enabled while any screen above the root is open.
+4. Keyboard: `dismissKeyboardOnTap` on the background, clearing focus when the list scrolls, `imePadding` on a field at the bottom.
 
-### Linux и Windows — `desktop`
+### Linux and Windows — `desktop`
 
-- `Sources/AppDesktop/DesktopHost.swift`: случай в `Screen` с состоянием экрана, его вычисление в `refresh()`, перегрузка `send(_ action: <Имя>ViewModel.Action)`, которая находит модель на вершине стека.
-- `Sources/AppDesktop/DesktopApp.swift`: `struct <Имя>View: View` и случай в `RootView`.
-- `tools/screenshot.py`: снимок нового экрана, чтобы CI сохранял его для Linux и Windows.
+- `Sources/AppDesktop/DesktopHost.swift`: a case in `Screen` with the screen's state, computing it in `refresh()`, and a `send(_ action: <Name>ViewModel.Action)` overload that finds the model on top of the stack.
+- `Sources/AppDesktop/DesktopApp.swift`: a `struct <Name>View: View` and a case in `RootView`.
+- `tools/screenshot.py`: a screenshot of the new screen, so that CI saves it for Linux and Windows.
 
 ### Web — `web`
 
-- `Sources/AppWeb/WebHost.swift`: случай в `Screen`, его вычисление в `CoreHost.frame`, перегрузки `send` в `CoreHost` и `WebHost` (`WebHost` вызывает `CoreHost` через `onMainActor`).
-- `Sources/AppWeb/Views.swift`: `@View struct <Имя>View` и случай в `RootView`. Обработчики — `.onClick { host.send(<Имя>ViewModel.Action.<действие>) }`.
-- Стили — `src/style.css`. Только `onMainActor` переходит в главный актор: не добавляйте других небезопасных мест.
-- Поле ввода — `input` с `.bindValue(Binding(get:set:))`, как в `NotesView`: `set` отправляет действие, только если текст отличается от `state`. В ElementaryUI 0.9 `bindValue` есть только у `input`; для многострочного `textarea` проверьте связывание отдельно.
+- `Sources/AppWeb/WebHost.swift`: a case in `Screen`, computing it in `CoreHost.frame`, and `send` overloads in `CoreHost` and `WebHost` (`WebHost` calls `CoreHost` through `onMainActor`).
+- `Sources/AppWeb/Views.swift`: an `@View struct <Name>View` and a case in `RootView`. Handlers are `.onClick { host.send(<Name>ViewModel.Action.<action>) }`.
+- Styles go in `src/style.css`. Only `onMainActor` hops onto the main actor: don't add other unsafe spots.
+- An input field is an `input` with `.bindValue(Binding(get:set:))`, as in `NotesView`: `set` sends the action only if the text differs from `state`. In ElementaryUI 0.9 only `input` has `bindValue`; check the binding separately for a multiline `textarea`.
 
-## 5. Сценарии на хостах
+## 5. Scenarios on the hosts
 
-Соберите каждый хост, установите и пройдите сценарии на всех локальных хостах, затем посмотрите снимок нового экрана на каждой платформе. Команды — [platforms.md](platforms.md).
+Build each host, install it and run the scenarios on all local hosts, then look at a screenshot of the new screen on every platform. The commands are in [platforms.md](platforms.md).
 
 ```sh
 REFLEX_SIMULATOR=<UDID> REFLEX_HOSTS=local python3 -m unittest tests.test_behavior
 ```
 
-`local` — это CLI и все хосты приложения, которые запускаются на Mac, включая GTK-хост для Linux. `REFLEX_SIMULATOR` нужен, если загружено несколько симуляторов. Windows проверит CI.
+`local` means the CLI and every host of the app that runs on a Mac, including the GTK host for Linux. `REFLEX_SIMULATOR` is needed if several simulators are booted. CI checks Windows.
 
-## Чеклист
+## Checklist
 
-- [ ] Core: `State`, `Action`, `update`, эффекты, навигатор, зависимости
-- [ ] Интроспекция: узел экрана, случай маршрута, описание действия
+- [ ] Core: `State`, `Action`, `update`, effects, the navigator, dependencies
+- [ ] Introspection: the screen node, the route case, the action description
 - [ ] `swift test --package-path core`
-- [ ] `JOURNEYS`, `ExpectedReplies`, `tests/expected`, просмотренный diff
-- [ ] Каждый хост из `LIVE_PORTS`: экран, маршрут, действие, клавиатура
-- [ ] `tools/screenshot.py`, если есть Linux или Windows
-- [ ] `xcodegen`, если добавлены файлы в `apple`
-- [ ] `REFLEX_HOSTS=local`, снимки экрана на каждой платформе
-- [ ] Свои процессы, симулятор, приложение на эмуляторе и `adb forward` убраны
-- [ ] README и `AGENTS.md`, если поменялись экраны или зависимости
-- [ ] Release-сборка на подключённом iPhone владельца, если менялось iOS-приложение
+- [ ] `JOURNEYS`, `ExpectedReplies`, `tests/expected`, the diff reviewed
+- [ ] Every host from `LIVE_PORTS`: screen, route, action, keyboard
+- [ ] `tools/screenshot.py` if there is Linux or Windows
+- [ ] `xcodegen` if files were added in `apple`
+- [ ] `REFLEX_HOSTS=local`, screenshots on every platform
+- [ ] Your own processes, simulator, app on the emulator and `adb forward` cleaned up
+- [ ] README and `AGENTS.md` if screens or dependencies changed
+- [ ] A Release build on the owner's connected iPhone if the iOS app changed

@@ -30,7 +30,7 @@ ALLOWED = [
     r"#if os\(Windows\)", r"#elseif os\(Windows\)", r"import ucrt", r"Glibc", r"Musl",
     r"platforms: \[\.iOS\(\.v26\), \.macOS\(\.v26\)\]",
     r"if os\.name == \"nt\"", r"EXE = ",
-    r"On macOS|на macOS|На macOS|macOS-раннеры|sys\.platform == \"darwin\"|macOS Seatbelt",
+    r"On macOS|macOS runners|sys\.platform == \"darwin\"|macOS Seatbelt",
     r"\.iOS\(", r"\.macOS\(", r"canImport\((AppKit|Gtk|WinUI)Backend\)", r"import (AppKit|Gtk|WinUI)Backend",
 ]
 

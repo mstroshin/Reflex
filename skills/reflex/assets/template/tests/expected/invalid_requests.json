@@ -661,7 +661,7 @@
   },
   {
     "step": "unicode text",
-    "request": "{\"command\": \"run\", \"action\": \"setDraft\", \"input\": {\"text\": \"Привет 👋 \\\"quoted\\\"\\nline\"}}",
+    "request": "{\"command\": \"run\", \"action\": \"setDraft\", \"input\": {\"text\": \"Grüße 👋 \\\"quoted\\\"\\nline\"}}",
     "reply": {
       "ok": true,
       "screen": {
@@ -706,7 +706,7 @@
         "name": "notes",
         "state": {
           "canAdd": true,
-          "draft": "Привет 👋 \"quoted\"\nline",
+          "draft": "Grüße 👋 \"quoted\"\nline",
           "notes": [
             {
               "id": "1",
@@ -768,7 +768,7 @@
         "name": "notes",
         "state": {
           "canAdd": true,
-          "draft": "Привет 👋 \"quoted\"\nline",
+          "draft": "Grüße 👋 \"quoted\"\nline",
           "notes": [
             {
               "id": "1",

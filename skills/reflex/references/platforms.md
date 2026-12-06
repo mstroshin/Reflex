@@ -1,24 +1,24 @@
-# Платформы: сборка, запуск, добавление и удаление
+# Platforms: building, running, adding and removing
 
-Команды запускаются из корня приложения. `<Name>` — имя приложения, `<bundle>` — его bundle ID. Порты указаны для `--port-base 7331`. Если база другая, все порты сдвинуты на ту же величину: debug-порты — в `LIVE_PORTS` в `tools/reflex.py`, порт страницы Web (8734 + сдвиг) — в `Browser.http_port` в `tests/hosts.py`.
+Run the commands from the app's root. `<Name>` is the app's name and `<bundle>` its bundle ID. The ports are given for `--port-base 7331`. With a different base, every port is shifted by the same amount: the debug ports are in `LIVE_PORTS` in `tools/reflex.py`, and the Web page port (8734 + the shift) is in `Browser.http_port` in `tests/hosts.py`.
 
-Перед запуском проверьте, что порты приложения свободны: `lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(<порты>)'`. Если отвечает чужое приложение, тесты будут говорить с ним.
+Before launching, check that the app's ports are free: `lsof -nP -iTCP -sTCP:LISTEN | grep -E ':(<ports>)'`. If someone else's app answers, the tests will talk to it.
 
-## Инструменты на Mac
+## Tools on the Mac
 
-| Что | Для чего | Проверка |
+| What | For | Check |
 | --- | --- | --- |
-| Xcode с последним Swift | Core, CLI, iOS, macOS | `swift --version` |
-| `xcodegen` | проект Xcode из `apple/project.yml` | `which xcodegen` |
-| Тулчейн swift.org той же версии, что в Xcode | Android и Web | `ls ~/Library/Developer/Toolchains` |
-| Swift SDK для Android и для Wasm (`wasm-embedded`) | Android и Web | `swift sdk list` |
-| Android SDK 36, NDK r30, JDK 17, эмулятор | Android | `~/Library/Android/sdk/emulator/emulator -list-avds` |
-| Node.js и Playwright Chromium | Web | `npx playwright --version` в `web` |
-| GTK 4 из Homebrew | Linux-хост на Mac | `brew list gtk4` |
+| Xcode with the latest Swift | Core, CLI, iOS, macOS | `swift --version` |
+| `xcodegen` | the Xcode project from `apple/project.yml` | `which xcodegen` |
+| A swift.org toolchain of the same version as Xcode's | Android and Web | `ls ~/Library/Developer/Toolchains` |
+| Swift SDKs for Android and for Wasm (`wasm-embedded`) | Android and Web | `swift sdk list` |
+| Android SDK 36, NDK r30, JDK 17, an emulator | Android | `~/Library/Android/sdk/emulator/emulator -list-avds` |
+| Node.js and Playwright Chromium | Web | `npx playwright --version` in `web` |
+| GTK 4 from Homebrew | the Linux host on the Mac | `brew list gtk4` |
 
-Одноразовая настройка Android (NDK для SDK и SwiftKitCore в локальном Maven) описана в README приложения.
+The one-time Android setup (the NDK for the SDK and SwiftKitCore in the local Maven repository) is described in the app's README.
 
-## Core и CLI
+## Core and CLI
 
 ```sh
 swift build --package-path core
@@ -28,10 +28,10 @@ python3 -m unittest tests.test_behavior -v
 
 ## iOS
 
-Тесты идут только на симуляторе. Возьмите отдельный симулятор, чтобы не мешать другим агентам и приложениям: симуляторы делят сеть Mac, и чужое приложение на порту 7331 ответит вместо вашего.
+Tests run only on a simulator. Use a dedicated simulator so you don't get in the way of other agents and apps: simulators share the Mac's network, and someone else's app on port 7331 would answer instead of yours.
 
 ```sh
-xcrun simctl create "<Name> iPhone 17" "iPhone 17"     # печатает UDID
+xcrun simctl create "<Name> iPhone 17" "iPhone 17"     # prints the UDID
 xcrun simctl boot <UDID>
 (cd apple && xcodegen)
 xcodebuild -project apple/<Name>.xcodeproj -scheme <Name>-iOS -destination 'platform=iOS Simulator,id=<UDID>' -derivedDataPath apple/build build
@@ -39,7 +39,7 @@ xcrun simctl install <UDID> apple/build/Build/Products/Debug-iphonesimulator/<Na
 REFLEX_SIMULATOR=<UDID> REFLEX_HOSTS=ios python3 -m unittest tests.test_behavior
 ```
 
-Ручной запуск и снимок:
+Manual launch and a screenshot:
 
 ```sh
 xcrun simctl launch <UDID> <bundle> --reflex-debug --reflex-reset
@@ -47,21 +47,21 @@ tools/reflex.py ios run openNote '{"id":"1"}'
 xcrun simctl io <UDID> screenshot /tmp/ios-note.png
 ```
 
-iOS и macOS собираются в общий `apple/build`: запускайте их сборки по очереди, не параллельно.
+iOS and macOS build into the shared `apple/build`: run their builds one after the other, not in parallel.
 
-Когда работа закончена, удалите свой симулятор: `xcrun simctl shutdown <UDID> && xcrun simctl delete <UDID>`.
+When you're done, delete your simulator: `xcrun simctl shutdown <UDID> && xcrun simctl delete <UDID>`.
 
-### Release на iPhone владельца
+### Release on the owner's iPhone
 
-Только установка, никаких тестов. Выполните после изменений iOS-приложения, если iPhone подключён:
+Installation only, no tests. Do it after changes to the iOS app if the iPhone is connected:
 
 ```sh
-xcrun devicectl list devices      # физический iPhone, не симулятор: connected или available (paired)
+xcrun devicectl list devices      # a physical iPhone, not a simulator: connected or available (paired)
 xcodebuild -project apple/<Name>.xcodeproj -scheme <Name>-iOS -configuration Release -destination 'generic/platform=iOS' -derivedDataPath apple/build -allowProvisioningUpdates build
 xcrun devicectl device install app --device <UDID> apple/build/Build/Products/Release-iphoneos/<Name>.app
 ```
 
-Установка работает в обоих состояниях. Если iPhone нет в списке, он `unavailable` или подпись не проходит, напишите об этом в отчёте.
+Installation works in both states. If the iPhone isn't listed, is `unavailable` or signing fails, say so in the report.
 
 ## macOS
 
@@ -70,7 +70,7 @@ xcodebuild -project apple/<Name>.xcodeproj -scheme <Name>-macOS -derivedDataPath
 REFLEX_HOSTS=macos python3 -m unittest tests.test_behavior
 ```
 
-Ручной запуск и снимок окна:
+Manual launch and a window screenshot:
 
 ```sh
 apple/build/Build/Products/Debug/<Name>.app/Contents/MacOS/<Name> --reflex-debug --reflex-reset & APP_PID=$!
@@ -84,11 +84,11 @@ screencapture -o -x -l "$WINDOW" /tmp/macos-note.png
 kill $APP_PID
 ```
 
-Остановите приложение по сохранённому PID: забытый процесс держит порт, и следующий прогон сценариев упадёт с `another app still answers`. Приложение, запущенное из терминала, не выходит на передний план, и на снимке активные кнопки выглядят как неактивные. Если это важно, запустите его через `open -n apple/build/Build/Products/Debug/<Name>.app --args --reflex-debug --reflex-reset` и остановите командой `pkill -f '<Name>.app/Contents/MacOS/<Name>'`.
+Stop the app by the saved PID: a forgotten process holds the port, and the next scenario run fails with `another app still answers`. An app launched from the terminal doesn't come to the front, so its active buttons look inactive on the screenshot. If that matters, launch it with `open -n apple/build/Build/Products/Debug/<Name>.app --args --reflex-debug --reflex-reset` and stop it with `pkill -f '<Name>.app/Contents/MacOS/<Name>'`.
 
 ## Android
 
-`adb` часто нет в `PATH`. Тесты сами находят его в `ANDROID_HOME` или `~/Library/Android/sdk`, а в командах ниже он в переменной:
+`adb` is often missing from `PATH`. The tests find it in `ANDROID_HOME` or `~/Library/Android/sdk` on their own, and the commands below keep it in a variable:
 
 ```sh
 ADB=~/Library/Android/sdk/platform-tools/adb
@@ -100,12 +100,12 @@ $ADB install -r android/app/build/outputs/apk/debug/app-debug.apk
 REFLEX_HOSTS=android python3 -m unittest tests.test_behavior
 ```
 
-На Mac с Apple silicon эмулятор `arm64-v8a`, и это ABI по умолчанию. Для эмулятора x86_64 добавьте `-Preflex.abis=x86_64`. JDK 17 из Homebrew: `/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home`. Снимок: `$ADB exec-out screencap -p > /tmp/android.png`. Тапы и прокрутка для проверки клавиатуры: `$ADB shell input tap X Y`, `$ADB shell input swipe X1 Y1 X2 Y2`; показана ли клавиатура — `$ADB shell dumpsys input_method | grep mInputShown`.
+On a Mac with Apple silicon the emulator is `arm64-v8a`, which is the default ABI. For an x86_64 emulator, add `-Preflex.abis=x86_64`. JDK 17 from Homebrew: `/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home`. Screenshot: `$ADB exec-out screencap -p > /tmp/android.png`. Taps and scrolling to check the keyboard: `$ADB shell input tap X Y`, `$ADB shell input swipe X1 Y1 X2 Y2`; whether the keyboard is shown: `$ADB shell dumpsys input_method | grep mInputShown`.
 
-Если эмулятор уже запущен другим агентом, используйте его и не останавливайте. Если подключено несколько устройств, задайте `ANDROID_SERIAL=emulator-5554`: его читают и `adb`, и тесты. Когда работа закончена, уберите за собой проброс порта и приложение:
+If another agent already started the emulator, use it and don't stop it. If several devices are connected, set `ANDROID_SERIAL=emulator-5554`: both `adb` and the tests read it. When you're done, remove your port forward and the app:
 
 ```sh
-$ADB forward --remove tcp:<порт android>
+$ADB forward --remove tcp:<android port>
 $ADB uninstall <bundle>
 ```
 
@@ -117,22 +117,22 @@ PATH=~/Library/Developer/Toolchains/swift-6.4.2-RELEASE.xctoolchain/usr/bin:$PAT
 cd .. && REFLEX_HOSTS=web python3 -m unittest tests.test_behavior
 ```
 
-Версия тулчейна в `PATH` совпадает с версией Swift SDK для Wasm. Первая сборка идёт 10–15 минут почти без вывода: SwiftPM собирает swift-syntax для макросов ElementaryUI. Запускайте её в фоне. Если за это время вы поменяли Core и сборка упала в конце, просто повторите её: следующие сборки занимают секунды.
+The toolchain version in `PATH` matches the version of the Swift SDK for Wasm. The first build takes 10–15 minutes with almost no output: SwiftPM builds swift-syntax for the ElementaryUI macros. Run it in the background. If you changed Core meanwhile and the build failed at the end, just run it again: later builds take seconds.
 
-Ручной запуск: `tools/web_host.py` раздаёт страницу, `node web/scripts/browser.mjs "http://127.0.0.1:8734/?reflex-debug&reflex-reset"` открывает её в headless Chromium. Скрипт читает со stdin команды и отвечает `ok` или `error: …` на каждую:
+Manual launch: `tools/web_host.py` serves the page, and `node web/scripts/browser.mjs "http://127.0.0.1:8734/?reflex-debug&reflex-reset"` opens it in headless Chromium. The script reads commands from stdin and answers `ok` or `error: …` to each:
 
-| Команда | Что делает |
+| Command | What it does |
 | --- | --- |
-| `screenshot PATH` | снимок страницы |
-| `click SELECTOR` | нажатие, например `click button.back` |
-| `fill SELECTOR TEXT` | ввод текста в поле |
-| `press KEY` | клавиша, например `press Escape` |
+| `screenshot PATH` | a screenshot of the page |
+| `click SELECTOR` | a click, for example `click button.back` |
+| `fill SELECTOR TEXT` | types text into a field |
+| `press KEY` | a key press, for example `press Escape` |
 
-Удобнее всего управлять страницей из Python: `host = tests.hosts.make_host("web")`, `host.start(0)`, запросы через `tools.reflex.request_live(host.port, ...)`, команды браузеру — строками в `host.page.stdin` с чтением ответа из `host.page.stdout`, в конце `host.stop()` и `host.relay.terminate()`.
+The page is easiest to drive from Python: `host = tests.hosts.make_host("web")`, `host.start(0)`, requests through `tools.reflex.request_live(host.port, ...)`, browser commands as lines written to `host.page.stdin` with the answer read from `host.page.stdout`, and `host.stop()` and `host.relay.terminate()` at the end.
 
-## Linux и Windows
+## Linux and Windows
 
-В CI. Локально на Mac GTK-хост собирается и проходит те же сценарии, что на Linux:
+In CI. Locally on the Mac, the GTK host builds and runs the same scenarios as on Linux:
 
 ```sh
 brew install gtk4
@@ -140,7 +140,7 @@ SCUI_DEFAULT_BACKEND=GtkBackend swift build --package-path desktop
 REFLEX_HOSTS=linux python3 -m unittest tests.test_behavior
 ```
 
-Ручной запуск и снимок окна на Mac. Путь к сборке зависит от версии SwiftPM, поэтому его находит `built_product`. Окно принадлежит процессу `AppDesktop`:
+Manual launch and a window screenshot on the Mac. The build path depends on the SwiftPM version, so `built_product` finds it. The window belongs to the `AppDesktop` process:
 
 ```sh
 APP=$(python3 -c 'from tools.reflex import built_product; print(built_product("desktop", "AppDesktop", "REFLEX_DESKTOP"))')
@@ -148,31 +148,31 @@ APP=$(python3 -c 'from tools.reflex import built_product; print(built_product("d
 tools/reflex.py linux run openNote '{"id":"1"}'
 ```
 
-Затем снимите окно командой из раздела macOS с `OWNER=AppDesktop` и выполните `kill $APP_PID`. В CI снимки Linux и Windows делает `tools/screenshot.py`, на Mac он не работает. Компоновщик предупреждает, что библиотеки GTK из Homebrew собраны для более новой macOS: это не предупреждения Swift, правило «предупреждения — ошибки» их не касается.
+Then capture the window with the command from the macOS section using `OWNER=AppDesktop`, and run `kill $APP_PID`. In CI, `tools/screenshot.py` takes the Linux and Windows screenshots; it doesn't work on the Mac. The linker warns that the GTK libraries from Homebrew were built for a newer macOS: these aren't Swift warnings, and the "warnings are errors" rule doesn't apply to them.
 
-Windows собирается только на Windows: `$env:SCUI_DEFAULT_BACKEND = "WinUIBackend"; swift build --package-path desktop`. Результат смотрите в CI: задача `windows` и артефакт `windows-screenshots`.
+Windows builds only on Windows: `$env:SCUI_DEFAULT_BACKEND = "WinUIBackend"; swift build --package-path desktop`. Look at the result in CI: the `windows` job and the `windows-screenshots` artifact.
 
-## Добавить платформу
+## Adding a platform
 
-Код платформы берётся из эталонного приложения, созданного генератором с тем же именем, bundle ID и базой портов.
+The platform's code comes from a reference app that the generator creates with the same name, bundle ID and port base.
 
-1. Создайте эталон во временном каталоге с прежними платформами и новой:
+1. Create the reference in a temporary directory with the existing platforms plus the new one:
 
    ```sh
-   python3 <навык>/scripts/new_app.py <Name> --bundle-id <bundle> --port-base <база> --platforms <все платформы приложения>,<новая> --dest "$TMPDIR/<Name>-reference" --no-git
+   python3 <skill>/scripts/new_app.py <Name> --bundle-id <bundle> --port-base <base> --platforms <all of the app's platforms>,<new one> --dest "$TMPDIR/<Name>-reference" --no-git
    ```
 
-2. Скопируйте каталоги платформы:
+2. Copy the platform's directories:
 
-   | Платформа | Каталоги |
+   | Platform | Directories |
    | --- | --- |
-   | iOS | `apple/iOS`, а если `apple` ещё нет — `apple` целиком |
-   | macOS | `apple/macOS`, а если `apple` ещё нет — `apple` целиком |
+   | iOS | `apple/iOS`, or all of `apple` if there is no `apple` yet |
+   | macOS | `apple/macOS`, or all of `apple` if there is no `apple` yet |
    | Android | `android` |
    | Web | `web`, `tools/web_host.py` |
-   | Linux, Windows | `desktop`, `tools/screenshot.py` (если `desktop` уже есть, он общий) |
+   | Linux, Windows | `desktop`, `tools/screenshot.py` (if `desktop` already exists, it is shared) |
 
-3. Перенесите блоки новой платформы в общие файлы. Сравните каждый файл приложения с эталоном и возьмите только блоки `reflex:if` с новой платформой. Не затирайте изменения приложения:
+3. Bring the new platform's blocks into the shared files. Compare each of the app's files with the reference and take only the `reflex:if` blocks with the new platform. Don't overwrite the app's own changes:
 
    ```sh
    for f in tests/hosts.py tools/reflex.py tools/screenshot.py .github/workflows/ci.yml .gitignore apple/project.yml desktop/Package.swift README.md AGENTS.md; do
@@ -180,19 +180,19 @@ Windows собирается только на Windows: `$env:SCUI_DEFAULT_BACKE
    done
    ```
 
-4. Эталон показывает экраны Starter. Сохраните каркас хоста: запуск, зависимости, debug-сокет, сопоставление маршрутов и экранов. Экраны перепишите под текущий Core приложения по [add-feature.md](add-feature.md). Соберите `AppDependencies` так же, как в других хостах.
-5. Соберите новый хост, пройдите сценарии на нём и на CLI, сделайте снимки экранов. Для iOS и macOS сначала выполните `xcodegen`.
-6. Удалите эталон.
+4. The reference shows Starter's screens. Keep the host's skeleton: startup, dependencies, the debug socket, the mapping of routes to screens. Rewrite the screens for the app's current Core following [add-feature.md](add-feature.md). Build `AppDependencies` the same way as in the other hosts.
+5. Build the new host, run the scenarios on it and on the CLI, and take screenshots. For iOS and macOS, run `xcodegen` first.
+6. Delete the reference.
 
-## Убрать платформу
+## Removing a platform
 
-1. Удалите каталоги платформы из таблицы выше. `apple` и `desktop` общие: удаляйте их целиком, только если уходят обе платформы.
-2. Найдите блоки платформы:
+1. Delete the platform's directories from the table above. `apple` and `desktop` are shared: delete them entirely only if both of their platforms go.
+2. Find the platform's blocks:
 
    ```sh
-   grep -rn "reflex:if" --include='*' . | grep -w <платформа>
+   grep -rn "reflex:if" --include='*' . | grep -w <platform>
    ```
 
-   Блок только этой платформы удалите вместе с маркерами. В блоке нескольких платформ уберите имя платформы из маркера.
-3. Проверьте места без маркеров: таблицы и разделы README, строки `AGENTS.md`, задачу CI. Сравнение с эталоном без этой платформы показывает, что ещё поменять. Например, без Linux задача `linux` в CI называется `Linux · Core and CLI` и сама ставит Python.
-4. `grep -rni <платформа> .` больше ничего не находит, кроме условной компиляции вроде `#if os(Windows)`. Соберите Core и пройдите сценарии на CLI и оставшихся хостах.
+   Delete a block for this platform alone together with its markers. In a block for several platforms, remove the platform's name from the marker.
+3. Check the places without markers: README tables and sections, `AGENTS.md` lines, the CI job. A comparison with a reference without this platform shows what else to change. For example, without Linux the `linux` CI job is called `Linux · Core and CLI` and installs Python itself.
+4. `grep -rni <platform> .` no longer finds anything except conditional compilation such as `#if os(Windows)`. Build Core and run the scenarios on the CLI and the remaining hosts.

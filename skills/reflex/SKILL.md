@@ -1,48 +1,48 @@
 ---
 name: reflex
-description: "Архитектура Reflex для кроссплатформенных приложений: одно ядро на Swift (Core: ViewModel, типизированные действия, навигация), интроспекция, headless CLI и родные хосты на iOS (UIKit), macOS (AppKit), Android (Compose), Web, Linux и Windows. Use when the user asks to create a new cross-platform app («новое кроссплатформенное приложение», «сделай приложение под iOS и Android»); to add or change a screen, action, route or dependency in a Reflex app («добавь экран», «добавь кнопку/действие»); to add or remove a platform; to bring Reflex into an existing project; to drive an app through the headless CLI or debug introspection, or write scenario tests; and whenever Reflex, Core/ViewModel/интроспекция, tools/reflex.py or core/Sources/AppCore come up. Not for projects without a Reflex Core or general Swift questions unrelated to such an app."
+description: "Reflex architecture for cross-platform apps: one Swift core (Core: ViewModels, typed actions, navigation), introspection, a headless CLI and native hosts on iOS (UIKit), macOS (AppKit), Android (Compose), Web, Linux and Windows. Use when the user asks to create a new cross-platform app (\"a new cross-platform app\", \"make an app for iOS and Android\"); to add or change a screen, action, button, route or dependency in a Reflex app (\"add a screen\", \"add a button/action\"); to add, remove, build or test a platform; to bring Reflex into an existing project; to drive an app through the headless CLI or debug introspection, or write scenario tests; and whenever Reflex, Core, ViewModel, introspection, tools/reflex.py or core/Sources/AppCore come up, whatever the language of the request. Not for projects without a Reflex Core or general Swift questions unrelated to such an app."
 ---
 
 # Reflex
 
-Одно ядро на Swift описывает поведение приложения: экраны, состояние, действия, навигацию, контракты зависимостей. Хосты на каждой платформе только показывают его состояние и передают ему ввод. Тот же Core работает в headless CLI, а Debug-сборки отвечают на те же JSON-запросы интроспекции через локальный сокет. Поэтому один сценарий проверяет поведение на всех платформах.
+One Swift core describes the app's behavior: screens, state, actions, navigation and dependency contracts. The host on each platform only shows its state and passes input to it. The same Core runs in a headless CLI, and Debug builds answer the same JSON introspection requests over a local socket. That is why one scenario checks the behavior on every platform.
 
-Пути ниже — от каталога этого файла.
+Paths below are relative to this file's directory.
 
-## Что прочитать
+## What to read
 
-| Задача | Файл |
+| Task | File |
 | --- | --- |
-| Создать новое приложение | [references/new-app.md](references/new-app.md) |
-| Добавить или изменить экран, действие, маршрут, зависимость | [references/add-feature.md](references/add-feature.md) |
-| Собрать, запустить, проверить платформу; добавить или убрать платформу | [references/platforms.md](references/platforms.md) |
-| Управлять приложением через CLI и интроспекцию, писать сценарии | [references/testing.md](references/testing.md) |
-| Перевести существующий проект на Reflex | [references/existing-project.md](references/existing-project.md) |
-| Слои, контракты, протокол, правила хостов, CI, настройки Swift | [references/architecture.md](references/architecture.md) |
-| Правила владельца | [references/owner-rules.md](references/owner-rules.md) — прочитайте перед любой работой |
+| Create a new app | [references/new-app.md](references/new-app.md) |
+| Add or change a screen, action, route or dependency | [references/add-feature.md](references/add-feature.md) |
+| Build, run and check a platform; add or remove a platform | [references/platforms.md](references/platforms.md) |
+| Drive an app through the CLI and introspection, write scenarios | [references/testing.md](references/testing.md) |
+| Move an existing project to Reflex | [references/existing-project.md](references/existing-project.md) |
+| Layers, contracts, protocol, host rules, CI, Swift settings | [references/architecture.md](references/architecture.md) |
+| The owner's rules | [references/owner-rules.md](references/owner-rules.md) — read before any work |
 
-Новое приложение создаёт генератор, а не копирование примера:
+A new app comes from the generator, not from copying the example:
 
 ```sh
 python3 scripts/new_app.py <Name> --platforms ios,macos,android,windows,linux,web
 ```
 
-По умолчанию bundle ID `net.maxpax.<name>`, каталог `~/Workspace/Apps/<Name>`, платформы — все. Эталон всех контрактов — шаблон `assets/template` (приложение Starter).
+By default the bundle ID is `net.maxpax.<name>`, the directory is `~/Workspace/Apps/<Name>` and all platforms are included. The reference for every contract is the `assets/template` template (the Starter app).
 
-## Всегда
+## Always
 
-- Поведение, проверки, навигация и тексты ошибок живут только в Core. Хост читает `state`, отправляет `Action` через `send`, показывает стек навигатора и сообщает о системном «назад» действием `goBack`.
-- Core без Foundation: он собирается и в Embedded Swift для Web.
-- Изменение поведения проходит через Core → интроспекцию → сценарий в `tests/test_behavior.py` → каждый хост из `tools/reflex.py`. Ожидаемые ответы пишет только CLI (`REFLEX_UPDATE_EXPECTED=1`), а агент просматривает diff.
-- Swift 6, `SWIFT_STRICT_CONCURRENCY = complete`, upcoming-фичи конкурентности, предупреждения — ошибки. Ни одна цель не ослабляет настройки.
-- iOS 26+ только на UIKit, macOS 26+ только на AppKit, без SwiftUI и Catalyst. Показанная клавиатура скрывается тапом по фону и прокруткой списка.
-- Агент тестирует сам: CLI, iOS-симулятор, этот Mac, Android-эмулятор, headless-браузер; Linux и Windows — CI. На iPhone владельца тесты не запускаются: туда ставится только Release-сборка после изменений iOS-приложения, если он подключён.
-- CI без macOS-раннеров и без лишних запусков.
+- Behavior, validation, navigation and error texts live only in Core. A host reads `state`, sends an `Action` through `send`, shows the navigator's stack and reports the system back gesture with the `goBack` action.
+- Core has no Foundation: it also builds in Embedded Swift for the Web.
+- A behavior change goes through Core → introspection → a scenario in `tests/test_behavior.py` → every host in `tools/reflex.py`. Only the CLI writes the expected replies (`REFLEX_UPDATE_EXPECTED=1`), and the agent reviews the diff.
+- Swift 6, `SWIFT_STRICT_CONCURRENCY = complete`, the upcoming concurrency features, warnings as errors. No target relaxes these settings.
+- iOS 26+ on UIKit only, macOS 26+ on AppKit only, no SwiftUI and no Catalyst. A shown keyboard is dismissed by tapping the background and by scrolling the list.
+- The agent tests on its own: the CLI, an iOS simulator, this Mac, an Android emulator, a headless browser; Linux and Windows in CI. Tests never run on the owner's iPhone: it only gets a Release build after changes to the iOS app, if it is connected.
+- CI without macOS runners and without needless runs.
 
-## Готово, когда
+## Done when
 
-- `swift test --package-path core` проходит;
-- `REFLEX_SIMULATOR=<UDID> REFLEX_HOSTS=local python3 -m unittest tests.test_behavior` проходит: CLI и все хосты приложения, которые запускаются на этом Mac;
-- изменённые экраны проверены снимками на каждой платформе;
-- README и `AGENTS.md` приложения описывают новое поведение;
-- в отчёте сказано, что проверено, что оставлено CI и что не проверено.
+- `swift test --package-path core` passes;
+- `REFLEX_SIMULATOR=<UDID> REFLEX_HOSTS=local python3 -m unittest tests.test_behavior` passes: the CLI and every host of the app that starts on this Mac;
+- the changed screens are checked with screenshots on every platform;
+- the app's README and `AGENTS.md` describe the new behavior;
+- the report says what was checked, what was left to CI and what was not checked.

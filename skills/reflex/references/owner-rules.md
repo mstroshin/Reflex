@@ -1,50 +1,50 @@
-# Правила владельца
+# The owner's rules
 
-Эти правила действуют во всех приложениях на Reflex. Отступать от них можно только по прямой просьбе владельца.
+These rules apply in every Reflex app. Depart from them only when the owner asks directly.
 
-## Интерфейс
+## Interface
 
-- **iOS:** минимум iOS 26, только современный UIKit, не SwiftUI.
-  - Списки на `UICollectionView` с compositional layout и diffable data source.
-  - Кнопки на `UIButton.Configuration`. Кнопки в панели навигации — `UIBarButtonItem`: iOS 26 сам рисует их на стекле.
-  - Обновление экранов в `updateProperties()` и другие актуальные API iOS 26.
-  - Liquid Glass там, где UIKit даёт его как системное поведение: панели, стеклянные конфигурации кнопок, `UIGlassEffect`. Не рисуйте стекло сами.
-- **macOS:** минимум macOS 26, только AppKit. Не Catalyst и не SwiftUI.
-- **Клавиатура:** показанная клавиатура всегда скрывается.
-  - Тапом по фону — на всех экранах.
-  - Прокруткой — на экранах со списком или чатом: в iOS `keyboardDismissMode = .interactive` или `.onDrag`, на Android снятие фокуса при прокрутке, в Web `touchmove`.
-  - Поле ввода над клавиатурой не перекрывается ею: `keyboardLayoutGuide`, `imePadding`, `interactive-widget=resizes-content`.
+- **iOS:** iOS 26 minimum, modern UIKit only, no SwiftUI.
+  - Lists on `UICollectionView` with a compositional layout and a diffable data source.
+  - Buttons on `UIButton.Configuration`. Buttons in the navigation bar are `UIBarButtonItem`: iOS 26 draws them on glass by itself.
+  - Screens update in `updateProperties()`; use the other current iOS 26 APIs too.
+  - Liquid Glass wherever UIKit provides it as system behavior: bars, glass button configurations, `UIGlassEffect`. Don't draw glass yourself.
+- **macOS:** macOS 26 minimum, AppKit only. No Catalyst and no SwiftUI.
+- **Keyboard:** a shown keyboard can always be dismissed.
+  - By tapping the background, on every screen.
+  - By scrolling, on screens with a list or a chat: `keyboardDismissMode = .interactive` or `.onDrag` on iOS, clearing focus on scroll on Android, `touchmove` on the Web.
+  - The keyboard never covers the input field above it: `keyboardLayoutGuide`, `imePadding`, `interactive-widget=resizes-content`.
 
 ## Swift
 
-- Последний Swift из установленного Xcode, языковой режим Swift 6.
+- The latest Swift from the installed Xcode, Swift 6 language mode.
 - `SWIFT_STRICT_CONCURRENCY = complete`.
-- Upcoming-фичи конкурентности включены: `NonisolatedNonsendingByDefault`, `InferIsolatedConformances`.
-- Предупреждения — ошибки.
-- Всё это на всех платформах и во всех целях. Настройки не ослабляются: ограничения библиотек решаются в коде.
+- The upcoming concurrency features are enabled: `NonisolatedNonsendingByDefault`, `InferIsolatedConformances`.
+- Warnings are errors.
+- All of this on every platform and in every target. The settings are never relaxed: library limitations are worked around in code.
 
-## Проверка
+## Verification
 
-- Агент тестирует сам:
-  - headless CLI — всегда;
-  - iOS — на симуляторе;
-  - macOS — на этом Mac;
-  - Android — на эмуляторе;
-  - Web — в headless-браузере;
-  - Linux и Windows — в CI.
-- Задача не закончена, пока сценарии не прошли на всех хостах, которые поднимаются локально, а изменение интерфейса не проверено снимком экрана.
-- **iPhone владельца — только для его ручных проверок.** Тесты, сценарии и Debug-сборки на нём не запускаются.
-- После изменений iOS-приложения поставьте на iPhone владельца текущую Release-сборку, если он подключён (`xcrun devicectl list devices`). Если он не подключён, напишите об этом в отчёте. Команды есть в `platforms.md`.
+- The agent tests on its own:
+  - the headless CLI — always;
+  - iOS — on a simulator;
+  - macOS — on this Mac;
+  - Android — on an emulator;
+  - Web — in a headless browser;
+  - Linux and Windows — in CI.
+- A task isn't finished until the scenarios pass on every host that runs locally and every interface change is checked with a screenshot.
+- **The owner's iPhone is only for the owner's manual checks.** Tests, scenarios and Debug builds never run on it.
+- After changes to the iOS app, install the current Release build on the owner's iPhone if it is connected (`xcrun devicectl list devices`). If it isn't connected, say so in the report. The commands are in `platforms.md`.
 
 ## CI
 
-- Минуты CI на приватных репозиториях ограничены.
-- Не добавляйте macOS-раннеры.
-- Не запускайте CI без нужды: соберите правки в один пуш, не перезапускайте зелёную сборку, не пушьте ради проверки того, что проверяется локально.
-- Изменения только в документации CI не запускают (`paths-ignore`). Так и должно оставаться.
+- CI minutes on private repositories are limited.
+- Don't add macOS runners.
+- Don't run CI needlessly: batch changes into one push, don't rerun a green build, don't push just to check what can be checked locally.
+- Documentation-only changes don't trigger CI (`paths-ignore`). Keep it that way.
 
-## Новые приложения
+## New apps
 
-- Bundle ID по умолчанию: `net.maxpax.<имя в нижнем регистре>`.
-- Каталог по умолчанию: `~/Workspace/Apps/<Имя>`.
-- Новое приложение создаётся генератором, а не копированием примера: так в нём будут только выбранные платформы.
+- Default bundle ID: `net.maxpax.<lowercase name>`.
+- Default directory: `~/Workspace/Apps/<Name>`.
+- A new app is created by the generator, not by copying the example: that way it contains only the chosen platforms.

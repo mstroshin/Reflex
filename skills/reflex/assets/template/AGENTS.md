@@ -1,14 +1,14 @@
-# Starter: инструкции для агентов
+# Starter: instructions for agents
 
-Приложение построено на архитектуре Reflex. Для любой работы с ним загрузите навык `reflex` (`$reflex` в Codex, `/reflex` в Claude Code): там описаны слои, контракты, порядок добавления экрана, действия, маршрута, зависимости и платформы. README описывает сборку и тесты каждой платформы.
+The app is built on the Reflex architecture. For any work on it, load the `reflex` skill (`$reflex` in Codex, `/reflex` in Claude Code): it describes the layers, the contracts, how to add a screen, action, route or dependency, and the platforms. The README describes how to build and test each platform.
 
-## Карта
+## Map
 
-- `core/Sources/AppCore` — Core: `AppModel`, `AppNavigator`, ViewModel экранов, протоколы зависимостей в `AppDependencies`. Без Foundation: он собирается и для Embedded Swift.
-- `core/Sources/AppIntrospection` — узлы интроспекции для каждого экрана и `SaveFailureInjector`.
-- `core/Sources/ReflexCLI` — headless CLI, `tests` — сценарии и ожидаемые ответы, `tools/reflex.py` — запросы к CLI и к Debug-сборкам.
+- `core/Sources/AppCore` — Core: `AppModel`, `AppNavigator`, the screens' ViewModels, dependency protocols in `AppDependencies`. No Foundation: it also builds for Embedded Swift.
+- `core/Sources/AppIntrospection` — introspection nodes for every screen and `SaveFailureInjector`.
+- `core/Sources/ReflexCLI` — the headless CLI; `tests` — scenarios and expected replies; `tools/reflex.py` — requests to the CLI and to Debug builds.
 <!-- reflex:if ios macos -->
-- `apple` — `project.yml` для xcodegen и `Shared` (запуск Core и debug-сокет).
+- `apple` — `project.yml` for xcodegen and `Shared` (Core startup and the debug socket).
 <!-- reflex:end -->
 <!-- reflex:if ios -->
 - `apple/iOS` — UIKit.
@@ -17,58 +17,58 @@
 - `apple/macOS` — AppKit.
 <!-- reflex:end -->
 <!-- reflex:if android -->
-- `android` — `bridge` (Swift-обёртка `AppSession` для swift-java) и `app` (Compose).
+- `android` — `bridge` (the Swift `AppSession` wrapper for swift-java) and `app` (Compose).
 <!-- reflex:end -->
 <!-- reflex:if linux windows -->
-- `desktop` — SwiftCrossUI: один код интерфейса для настольных платформ.
+- `desktop` — SwiftCrossUI: one interface codebase for the desktop platforms.
 <!-- reflex:end -->
 <!-- reflex:if linux -->
-  На Linux он работает на GTK 4.
+  On Linux it runs on GTK 4.
 <!-- reflex:end -->
 <!-- reflex:if windows -->
-  На Windows он работает на WinUI 3.
+  On Windows it runs on WinUI 3.
 <!-- reflex:end -->
 <!-- reflex:if web -->
-- `web` — ElementaryUI на Embedded Swift.
+- `web` — ElementaryUI on Embedded Swift.
 <!-- reflex:end -->
 
-## Правила
+## Rules
 
-- Поведение, проверки, навигация и тексты ошибок живут только в Core. Хост показывает `state`, отправляет действия через `send` и не принимает решений.
-- Каждое изменение поведения проходит через все хосты, интроспекцию и сценарий в `tests/test_behavior.py`; ожидаемые ответы переписываются из CLI (`REFLEX_UPDATE_EXPECTED=1`) и просматриваются в diff.
-- Swift: последний из установленного Xcode, Swift 6, `SWIFT_STRICT_CONCURRENCY = complete`, upcoming-фичи конкурентности включены, предупреждения — ошибки. Не ослабляйте настройки ни в одной цели.
+- Behavior, validation, navigation and error texts live only in Core. A host shows `state`, sends actions through `send` and makes no decisions.
+- Every behavior change goes through all hosts, introspection and a scenario in `tests/test_behavior.py`; the expected replies are rewritten from the CLI (`REFLEX_UPDATE_EXPECTED=1`) and reviewed in the diff.
+- Swift: the latest from the installed Xcode, Swift 6, `SWIFT_STRICT_CONCURRENCY = complete`, the upcoming concurrency features enabled, warnings as errors. Don't relax these settings in any target.
 <!-- reflex:if ios -->
-- iOS 26+, только современный UIKit, не SwiftUI: `UICollectionView` с compositional layout и diffable data source, `UIButton.Configuration`, `updateProperties()`, Liquid Glass там, где это системное поведение UIKit.
+- iOS 26+, modern UIKit only, no SwiftUI: `UICollectionView` with a compositional layout and a diffable data source, `UIButton.Configuration`, `updateProperties()`, Liquid Glass wherever it is UIKit's system behavior.
 <!-- reflex:end -->
 <!-- reflex:if macos -->
-- macOS 26+, только AppKit: не SwiftUI и не Catalyst.
+- macOS 26+, AppKit only: no SwiftUI and no Catalyst.
 <!-- reflex:end -->
 <!-- reflex:if ios android web -->
-- Показанная клавиатура всегда скрывается: тапом по фону, а на экранах со списком или чатом — прокруткой.
+- A shown keyboard can always be dismissed: by tapping the background and, on screens with a list or a chat, by scrolling.
 <!-- reflex:end -->
-- Тестируйте сами, на том, что поднимается локально, и в CI:
-  - headless CLI — всегда;
+- Test it yourself, on everything that runs locally, and in CI:
+  - the headless CLI — always;
 <!-- reflex:if ios -->
-  - iOS — на симуляторе;
+  - iOS — on a simulator;
 <!-- reflex:end -->
 <!-- reflex:if macos -->
-  - macOS — на этом Mac;
+  - macOS — on this Mac;
 <!-- reflex:end -->
 <!-- reflex:if android -->
-  - Android — на эмуляторе;
+  - Android — on an emulator;
 <!-- reflex:end -->
 <!-- reflex:if web -->
-  - Web — в headless-браузере;
+  - Web — in a headless browser;
 <!-- reflex:end -->
 <!-- reflex:if linux -->
-  - Linux — в CI, а GTK-хост ещё и локально на Mac с GTK из Homebrew;
+  - Linux — in CI, and the GTK host also locally on the Mac with GTK from Homebrew;
 <!-- reflex:end -->
 <!-- reflex:if windows -->
-  - Windows — в CI.
+  - Windows — in CI.
 <!-- reflex:end -->
-- Перед отчётом прогоните `REFLEX_HOSTS=local python3 -m unittest tests.test_behavior`: CLI и все хосты, которые запускаются на этом Mac.
+- Before reporting, run `REFLEX_HOSTS=local python3 -m unittest tests.test_behavior`: the CLI and every host that starts on this Mac.
 <!-- reflex:if ios -->
-- Для iOS заведите свой симулятор и передайте тестам его UDID в `REFLEX_SIMULATOR`: загруженными могут быть и чужие.
-- iPhone владельца — только для его ручных проверок: тесты на нём не запускайте. После изменений iOS-приложения поставьте на него Release-сборку, если он подключён (команды в README).
+- For iOS, create your own simulator and pass its UDID to the tests in `REFLEX_SIMULATOR`: other people's simulators may be booted too.
+- The owner's iPhone is only for the owner's manual checks: don't run tests on it. After changes to the iOS app, install a Release build on it if it is connected (commands in the README).
 <!-- reflex:end -->
-- CI-минуты ограничены: не добавляйте macOS-раннеры и не запускайте CI без нужды.
+- CI minutes are limited: don't add macOS runners and don't run CI needlessly.
