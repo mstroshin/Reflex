@@ -19,7 +19,17 @@ final class NotesViewController: UIViewController, UICollectionViewDelegate, UIT
     private var dataSource: UICollectionViewDiffableDataSource<Section, Item>!
     private let composer = UIVisualEffectView(effect: UIGlassEffect())
     private let draftField = UITextField()
-    private let addButton = UIButton(configuration: .prominentGlass())
+    /// iOS 26 draws the symbol of a prominent glass button in a light shade of the button's own blue, whatever
+    /// foreground color it is given, and the symbol is hard to see. From iOS 27 the symbol is white, so the
+    /// button is glass there and a filled capsule with a white symbol on iOS 26.
+    private let addButton: UIButton = {
+        if #available(iOS 27, *) {
+            return UIButton(configuration: .prominentGlass())
+        }
+        var configuration = UIButton.Configuration.filled()
+        configuration.cornerStyle = .capsule
+        return UIButton(configuration: configuration)
+    }()
 
     init(model: NotesViewModel) {
         self.model = model

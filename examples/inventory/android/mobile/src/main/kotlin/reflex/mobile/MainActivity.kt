@@ -8,9 +8,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -18,6 +20,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -71,16 +76,29 @@ private fun InventoryNavigation(inventory: Inventory) {
     }
 }
 
+/** A shown keyboard hides on a tap outside a text field. */
+private fun Modifier.dismissKeyboardOnTap(focusManager: FocusManager) =
+    pointerInput(focusManager) { detectTapGestures { focusManager.clearFocus() } }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun InventoryList(state: ListUi, inventory: Inventory) {
-    Scaffold(topBar = {
-        TopAppBar(
-            title = { Text("Inventory") },
-            actions = { TextButton(onClick = inventory::reload) { Text("Reload") } },
-        )
-    }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+    val focusManager = LocalFocusManager.current
+    val listState = rememberLazyListState()
+    // Scrolling the list hides the keyboard.
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress }.collect { scrolling -> if (scrolling) focusManager.clearFocus() }
+    }
+    Scaffold(
+        modifier = Modifier.dismissKeyboardOnTap(focusManager),
+        topBar = {
+            TopAppBar(
+                title = { Text("Inventory") },
+                actions = { TextButton(onClick = inventory::reload) { Text("Reload") } },
+            )
+        },
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding), state = listState) {
             state.error?.let { error ->
                 item { Text(error, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error) }
             }
@@ -99,12 +117,16 @@ private fun InventoryList(state: ListUi, inventory: Inventory) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun InventoryDetail(state: DetailUi, inventory: Inventory) {
-    Scaffold(topBar = {
-        TopAppBar(
-            title = { Text(state.product.name) },
-            navigationIcon = { TextButton(onClick = inventory::goBack) { Text("Back") } },
-        )
-    }) { padding ->
+    val focusManager = LocalFocusManager.current
+    Scaffold(
+        modifier = Modifier.dismissKeyboardOnTap(focusManager),
+        topBar = {
+            TopAppBar(
+                title = { Text(state.product.name) },
+                navigationIcon = { TextButton(onClick = inventory::goBack) { Text("Back") } },
+            )
+        },
+    ) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -138,7 +160,14 @@ private fun InventoryDetail(state: DetailUi, inventory: Inventory) {
                 ) { Text("+") }
             }
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Button(onClick = inventory::save, enabled = state.canSave) { Text("Save quantity") }
+            // Saving ends editing, like the iOS app.
+            Button(
+                onClick = {
+                    focusManager.clearFocus()
+                    inventory.save()
+                },
+                enabled = state.canSave,
+            ) { Text("Save quantity") }
         }
     }
 }

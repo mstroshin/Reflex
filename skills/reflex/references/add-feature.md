@@ -81,7 +81,7 @@ Each host only shows the new state and sends the new action. Each host below app
 
 - A new screen: `<Name>ViewController: UIViewController, RouteViewController` on the model of `NoteViewController.swift`, with `routeID` set to `ObjectIdentifier(model)`. Render in `updateProperties()`: UIKit tracks the `model.state` read there.
 - A new route: a case in `AppNavigationController.makeViewController(for:)`.
-- An action: `UIButton(configuration: .glass())` or `.prominentGlass()` with `UIAction { [weak self] _ in self?.model.send(action: ...) }`. An action in the navigation bar is a `UIBarButtonItem` with `primaryAction`. Lists use a compositional layout and a diffable data source, as in `NotesViewController.swift`.
+- An action: `UIButton(configuration: .glass())` or `.prominentGlass()` with `UIAction { [weak self] _ in self?.model.send(action: ...) }`. iOS 26 draws the title or symbol of a `.prominentGlass()` button in a light shade of its own blue that is hard to read, so on iOS 26 use a `.filled()` capsule instead, like `addButton` in `NotesViewController.swift`. An action in the navigation bar is a `UIBarButtonItem` with `primaryAction`. Lists use a compositional layout and a diffable data source, as in `NotesViewController.swift`.
 - Keyboard: a background tap already dismisses it across the window, but a tap on a `UIControl` or `UITextView` doesn't; a scrolling screen has `keyboardDismissMode = .onDrag`, a list has `.interactive`. Pin a field at the bottom of the screen to `view.keyboardLayoutGuide`.
 - New files get into the project only after `xcodegen` in `apple`. iOS and macOS build into the shared `apple/build`: one after the other, not in parallel.
 

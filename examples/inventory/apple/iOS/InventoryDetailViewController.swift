@@ -9,7 +9,17 @@ final class InventoryDetailViewController: UIViewController, UITextFieldDelegate
     private let decrementButton = UIButton(configuration: .glass())
     private let incrementButton = UIButton(configuration: .glass())
     private let errorLabel = UILabel()
-    private let saveButton = UIButton(configuration: .prominentGlass())
+    /// iOS 26 draws the title of a prominent glass button in a light shade of the button's own blue, whatever
+    /// foreground color it is given, and the title is hard to read. From iOS 27 the title is white, so the
+    /// button is glass there and a filled capsule with a white title on iOS 26.
+    private let saveButton: UIButton = {
+        if #available(iOS 27, *) {
+            return UIButton(configuration: .prominentGlass())
+        }
+        var configuration = UIButton.Configuration.filled()
+        configuration.cornerStyle = .capsule
+        return UIButton(configuration: configuration)
+    }()
     /// The quantity last written to the field, so typing is not overwritten by its own echo.
     private var renderedQuantity: Int?
 
