@@ -1,0 +1,73 @@
+# Generates Starter.xcodeproj: run `xcodegen` in this folder after changing it.
+name: Starter
+options:
+  bundleIdPrefix: net.maxpax
+  deploymentTarget:
+    # reflex:if ios
+    iOS: "26.0"
+    # reflex:end
+    # reflex:if macos
+    macOS: "26.0"
+    # reflex:end
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+packages:
+  Core:
+    path: ../core
+
+settings:
+  base:
+    # Swift 6 language mode, complete concurrency checking, the upcoming concurrency features on,
+    # warnings are errors. The same settings as core/Package.swift.
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    SWIFT_UPCOMING_FEATURE_NONISOLATED_NONSENDING_BY_DEFAULT: YES
+    SWIFT_UPCOMING_FEATURE_INFER_ISOLATED_CONFORMANCES: YES
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    PRODUCT_BUNDLE_IDENTIFIER: net.maxpax.starter
+    PRODUCT_NAME: Starter
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_CFBundleDisplayName: Starter
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+
+targets:
+  # reflex:if ios
+  Starter-iOS:
+    type: application
+    platform: iOS
+    sources: [iOS, Shared]
+    dependencies:
+      - package: Core
+        products: [AppCore, AppIntrospection, AppStorage]
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+
+  # reflex:end
+  # reflex:if macos
+  Starter-macOS:
+    type: application
+    platform: macOS
+    sources: [macOS, Shared]
+    dependencies:
+      - package: Core
+        products: [AppCore, AppIntrospection, AppStorage]
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: macOS/App.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        INFOPLIST_KEY_NSPrincipalClass: NSApplication
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+  # reflex:end

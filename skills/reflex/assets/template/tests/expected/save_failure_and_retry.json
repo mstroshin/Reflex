@@ -1,0 +1,193 @@
+[
+  {
+    "step": "draft",
+    "request": "{\"command\": \"run\", \"action\": \"setDraft\", \"input\": {\"text\": \"Retry me\"}}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "type": "object"
+            },
+            "name": "setDraft",
+            "title": "Type a new note"
+          },
+          {
+            "name": "add",
+            "title": "Add the note"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "type": "object"
+            },
+            "name": "openNote",
+            "title": "Open a note"
+          }
+        ],
+        "name": "notes",
+        "state": {
+          "canAdd": true,
+          "draft": "Retry me",
+          "notes": [
+            {
+              "id": "1",
+              "text": "Plan the first screen"
+            },
+            {
+              "id": "2",
+              "text": "Try the headless CLI"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "step": "add fails",
+    "request": "{\"command\": \"run\", \"action\": \"add\"}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "type": "object"
+            },
+            "name": "setDraft",
+            "title": "Type a new note"
+          },
+          {
+            "name": "add",
+            "title": "Add the note"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "type": "object"
+            },
+            "name": "openNote",
+            "title": "Open a note"
+          }
+        ],
+        "name": "notes",
+        "state": {
+          "canAdd": true,
+          "draft": "Retry me",
+          "error": "Couldn’t save the note. Try again.",
+          "notes": [
+            {
+              "id": "1",
+              "text": "Plan the first screen"
+            },
+            {
+              "id": "2",
+              "text": "Try the headless CLI"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "step": "retry",
+    "request": "{\"command\": \"run\", \"action\": \"add\"}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "type": "object"
+            },
+            "name": "setDraft",
+            "title": "Type a new note"
+          },
+          {
+            "name": "add",
+            "title": "Add the note"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "type": "object"
+            },
+            "name": "openNote",
+            "title": "Open a note"
+          }
+        ],
+        "name": "notes",
+        "state": {
+          "canAdd": false,
+          "draft": "",
+          "notes": [
+            {
+              "id": "1",
+              "text": "Plan the first screen"
+            },
+            {
+              "id": "2",
+              "text": "Try the headless CLI"
+            },
+            {
+              "id": "3",
+              "text": "Retry me"
+            }
+          ]
+        }
+      }
+    }
+  }
+]

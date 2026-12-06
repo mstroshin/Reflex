@@ -1,0 +1,174 @@
+# The app template and its generator on Linux and Windows: the generator's unit tests, then an app
+# generated with every platform, built and tested the way its own CI would. Apple platforms, Android
+# and Web are built and tested locally on a Mac. Runs only when the skill's code or this workflow
+# changes: Actions minutes are limited.
+name: Template
+
+on:
+  push:
+    paths:
+      - "skills/reflex/**"
+      - ".github/workflows/template.yml"
+      # Documentation changes nothing that CI builds.
+      - "!skills/reflex/references/**"
+      - "!**.md"
+  workflow_dispatch:
+
+concurrency:
+  group: template-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  APP: generated/Probe
+
+jobs:
+  linux:
+    name: Linux · generator, Core, CLI and GTK 4
+    runs-on: ubuntu-latest
+    container: swift:6.4.2-noble
+    timeout-minutes: 45
+    env:
+      # SwiftPM 6.4 builds every platform's DefaultBackend dependency, so pin the toolkit.
+      SCUI_DEFAULT_BACKEND: GtkBackend
+    defaults:
+      run:
+        working-directory: generated/Probe
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install GTK 4 and a virtual display
+        working-directory: .
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            libgtk-4-dev pkg-config python3 xvfb xauth dbus dbus-x11 imagemagick
+
+      - name: Test the generator
+        working-directory: .
+        run: python3 -m unittest discover -s skills/reflex/scripts -v
+
+      - name: Generate an app with every platform
+        working-directory: .
+        run: python3 skills/reflex/scripts/new_app.py Probe --platforms all --dest "$APP" --no-git
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            generated/Probe/core/.build
+            generated/Probe/desktop/.build
+          key: template-linux-swift-6.4.2-${{ hashFiles('skills/reflex/assets/template/core/Package.swift', 'skills/reflex/assets/template/desktop/Package.swift', 'skills/reflex/assets/template/desktop/Package.resolved') }}
+
+      - name: Build the core
+        run: swift build --package-path core
+
+      - name: Test the core
+        run: swift test --package-path core
+
+      - name: Behavior tests on the headless CLI
+        env:
+          REFLEX_UNSANDBOXED: "1"
+        run: python3 -m unittest tests.test_behavior -v
+
+      - name: Build the GTK host
+        run: swift build --package-path desktop
+
+      - name: Behavior tests on the GTK host
+        env:
+          REFLEX_HOSTS: linux
+          GSK_RENDERER: cairo
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1024x768x24" python3 -m unittest tests.test_behavior.HostReplies -v
+
+      - name: Screenshots
+        env:
+          GSK_RENDERER: cairo
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1024x768x24" python3 tools/screenshot.py linux --out screenshots
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: template-linux-screenshots
+          path: generated/Probe/screenshots
+          if-no-files-found: ignore
+
+  windows:
+    name: Windows · Core, CLI and WinUI 3
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      # SwiftPM 6.4 builds every platform's DefaultBackend dependency, so pin the toolkit.
+      SCUI_DEFAULT_BACKEND: WinUIBackend
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: generated/Probe
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: compnerd/gha-setup-swift@v0.5.1
+        with:
+          swift-version: swift-6.4.2-release
+          swift-build: 6.4.2-RELEASE
+
+      - name: Generate an app with every platform
+        working-directory: .
+        run: python skills/reflex/scripts/new_app.py Probe --platforms all --dest $env:APP --no-git
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            generated/Probe/core/.build
+            generated/Probe/desktop/.build
+          key: template-windows-swift-6.4.2-${{ hashFiles('skills/reflex/assets/template/core/Package.swift', 'skills/reflex/assets/template/desktop/Package.swift', 'skills/reflex/assets/template/desktop/Package.resolved') }}
+
+      # The cache does not bring back symlinks on Windows, and swift-java's build plugins (a
+      # SwiftCrossUI dependency) reach their shared sources through one. Let git recreate them.
+      - name: Restore symlinks in cached checkouts
+        run: |
+          $repaired = 0
+          foreach ($checkout in Get-ChildItem core/.build/checkouts, desktop/.build/checkouts -Directory -ErrorAction SilentlyContinue) {
+            $links = git -C $checkout.FullName ls-files -s | Where-Object { $_.StartsWith('120000 ') } | ForEach-Object { $_.Split("`t", 2)[1] }
+            foreach ($link in $links) {
+              $item = Get-Item -LiteralPath (Join-Path $checkout.FullName $link) -Force -ErrorAction SilentlyContinue
+              if ($item -and $item.LinkType) { $item.Delete() }
+              elseif ($item) { Remove-Item -LiteralPath $item.FullName -Recurse -Force }
+              git -C $checkout.FullName -c core.symlinks=true checkout -f -- $link
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              $repaired++
+            }
+          }
+          "Recreated $repaired symlinks"
+
+      - name: Build the core
+        run: swift build --package-path core
+
+      - name: Test the core
+        run: swift test --package-path core
+
+      - name: Behavior tests on the headless CLI
+        env:
+          REFLEX_UNSANDBOXED: "1"
+        run: python -m unittest tests.test_behavior -v
+
+      - name: Build the WinUI host
+        run: swift build --package-path desktop
+
+      - name: Install the Windows App Runtime 1.5
+        run: |
+          Invoke-WebRequest https://aka.ms/windowsappsdk/1.5/latest/windowsappruntimeinstall-x64.exe -OutFile "$env:RUNNER_TEMP\runtime.exe"
+          & "$env:RUNNER_TEMP\runtime.exe" --quiet --force
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Behavior tests on the WinUI host
+        env:
+          REFLEX_HOSTS: windows
+        run: python -m unittest tests.test_behavior.HostReplies -v
+
+      - name: Screenshots
+        run: python tools/screenshot.py windows --out screenshots
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: template-windows-screenshots
+          path: generated/Probe/screenshots
+          if-no-files-found: ignore
