@@ -187,8 +187,8 @@ class HostReplies(unittest.TestCase):
         for name in HOSTS:
             host = make_host(name)
             for journey, (save_failures, steps) in JOURNEYS.items():
-                expected = load_expected(journey)
                 with self.subTest(host=name, journey=journey):
+                    expected = load_expected(journey)
                     lines = host.run(request_lines(steps), save_failures)
                     self.assertEqual(len(lines), len(steps), f"{name}: {lines}")
                     for (label, _), line in zip(steps, lines):

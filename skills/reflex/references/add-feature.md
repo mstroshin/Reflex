@@ -17,7 +17,8 @@
 2. Добавьте случай в `AppNavigator.Route` и в его `id`.
 3. Добавьте в навигатор приватный метод, который создаёт ViewModel со всеми зависимостями и кладёт маршрут в `stack`. Экран, с которого открывается новый, получает обратный вызов в конструкторе и вызывает его из эффекта: `callback(self) { $0.open<Имя>($1) }` со значением или `callback(self) { $0.open<Имя>() }` без значения.
 4. Если экран закрывается по результату действия, передайте ему обратный вызов, после которого навигатор убирает маршрут, как `deleted` у `note`.
-5. Если новый экран показывает данные другого экрана, например число заметок, держите их актуальными в Core: экран-источник сообщает навигатору об изменении, навигатор обновляет зависимый экран. На macOS список в боковой панели остаётся доступным, пока открыт другой экран, поэтому копия устареет, если её не обновлять.
+5. Найдите все места, которые разбирают маршруты, и решите для каждого, что делать с новым: `grep -rn "stack.last\|stack.removeAll\|case .note" core apple android desktop web`. В шаблоне это `AppNavigator.open` (он заменяет стек и не открывает экран повторно), `AppNavigator.deleted` (он убирает и зависимые экраны), выделение строки в боковой панели macOS (`NotesViewController.render()`), снимки `AppSession` на Android, `refresh()` и `frame` в desktop и Web. Компилятор находит только исчерпывающие `switch`, а не `if case`.
+6. Если новый экран показывает данные другого экрана, например число заметок, держите их актуальными в Core: экран-источник сообщает навигатору об изменении, навигатор обновляет зависимый экран. На macOS список в боковой панели остаётся доступным, пока открыт другой экран, поэтому копия устареет, если её не обновлять.
 
 Ограничения Embedded Swift действуют всегда: без Foundation, key paths, `weak` и `Codable` вне `#if !hasFeature(Embedded)`.
 
@@ -81,7 +82,7 @@
 - Новый экран: `<Имя>ViewController: UIViewController, RouteViewController` по образцу `NoteViewController.swift`, `routeID` — `ObjectIdentifier(model)`. Отрисовка в `updateProperties()`: UIKit отслеживает прочитанный там `model.state`.
 - Новый маршрут: случай в `AppNavigationController.makeViewController(for:)`.
 - Действие: `UIButton(configuration: .glass())` или `.prominentGlass()` с `UIAction { [weak self] _ in self?.model.send(action: ...) }`. Действие в панели навигации — `UIBarButtonItem` с `primaryAction`. Списки — compositional layout и diffable data source, как в `NotesViewController.swift`.
-- Клавиатура: тап по фону уже скрывает её во всём окне; у прокручиваемого экрана `keyboardDismissMode = .onDrag`, у списка `.interactive`.
+- Клавиатура: тап по фону уже скрывает её во всём окне, а тап по `UIControl` или `UITextView` — нет; у прокручиваемого экрана `keyboardDismissMode = .onDrag`, у списка `.interactive`. Поле внизу экрана прикрепляйте к `view.keyboardLayoutGuide`.
 - Новые файлы попадают в проект только после `xcodegen` в `apple`. iOS и macOS собираются в общий `apple/build`: по очереди, не параллельно.
 
 ### macOS — `apple/macOS`
@@ -113,16 +114,17 @@
 - `Sources/AppWeb/WebHost.swift`: случай в `Screen`, его вычисление в `CoreHost.frame`, перегрузки `send` в `CoreHost` и `WebHost` (`WebHost` вызывает `CoreHost` через `onMainActor`).
 - `Sources/AppWeb/Views.swift`: `@View struct <Имя>View` и случай в `RootView`. Обработчики — `.onClick { host.send(<Имя>ViewModel.Action.<действие>) }`.
 - Стили — `src/style.css`. Только `onMainActor` переходит в главный актор: не добавляйте других небезопасных мест.
+- Поле ввода — `input` с `.bindValue(Binding(get:set:))`, как в `NotesView`: `set` отправляет действие, только если текст отличается от `state`. В ElementaryUI 0.9 `bindValue` есть только у `input`; для многострочного `textarea` проверьте связывание отдельно.
 
 ## 5. Сценарии на хостах
 
 Соберите каждый хост, установите и пройдите сценарии на всех локальных хостах, затем посмотрите снимок нового экрана на каждой платформе. Команды — [platforms.md](platforms.md).
 
 ```sh
-REFLEX_HOSTS=local python3 -m unittest tests.test_behavior
+REFLEX_SIMULATOR=<UDID> REFLEX_HOSTS=local python3 -m unittest tests.test_behavior
 ```
 
-`local` — это CLI и все хосты приложения, которые запускаются на Mac, включая GTK-хост для Linux. Windows проверит CI.
+`local` — это CLI и все хосты приложения, которые запускаются на Mac, включая GTK-хост для Linux. `REFLEX_SIMULATOR` нужен, если загружено несколько симуляторов. Windows проверит CI.
 
 ## Чеклист
 

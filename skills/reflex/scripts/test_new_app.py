@@ -127,6 +127,11 @@ class Generate(unittest.TestCase):
             base = port - new_app.PORT_OFFSETS["macos"]
             self.assertEqual(new_app.busy_ports(["macos"], base), {"macos": port})
             self.assertNotEqual(new_app.free_port_base(["macos"]), base)
+            destination = Path(tempfile.mkdtemp(prefix="reflex-new-app-")) / "Busy"
+            arguments = ["Busy", "--platforms", "macos", "--port-base", str(base), "--dest", str(destination), "--no-git"]
+            self.assertEqual(new_app.main(arguments), 2)
+            self.assertFalse(destination.exists())
+        self.assertNotEqual(new_app.free_port_base(["ios"], "Mira"), new_app.free_port_base(["ios"], "Quill"))
 
     def test_invalid_input(self):
         for name, bundle_id in (("mira", "net.maxpax.mira"), ("Mira App", "net.maxpax.mira"),

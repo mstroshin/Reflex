@@ -16,6 +16,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import zlib
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "assets" / "template"
 PLATFORMS = ["ios", "macos", "android", "windows", "linux", "web"]
@@ -248,9 +249,14 @@ def busy_ports(chosen, port_base):
     return {name: port for name, port in app_ports(chosen, port_base).items() if port_in_use(port)}
 
 
-def free_port_base(chosen):
-    """The first base from 7331 up in steps of 100 whose ports nothing on this Mac answers."""
-    for base in range(DEFAULT_PORT_BASE, 64132, 100):
+def free_port_base(chosen, name=""):
+    """A base, in steps of 100 from 7331, whose ports nothing on this Mac answers. The search starts
+    at a place picked by the app name, so two apps created at the same time get different bases.
+    Bases stay within 1400 of 7331: there an app's debug ports never meet another app's Web page port
+    (8734 + offset)."""
+    bases = list(range(DEFAULT_PORT_BASE, DEFAULT_PORT_BASE + 1400, 100))
+    start = zlib.crc32(name.encode()) % len(bases) if name else 0
+    for base in bases[start:] + bases[:start]:
         if not busy_ports(chosen, base):
             return base
     return None
@@ -282,6 +288,8 @@ def main(argv=None):
                         f"Default {DEFAULT_PORT_BASE}. Pick another base for apps that run side by side.")
     parser.add_argument("--team", help="Apple development team ID for signing. Default: the team of your only Apple Development certificate.")
     parser.add_argument("--no-git", action="store_true", help="Do not create a git repository.")
+    parser.add_argument("--allow-busy-ports", action="store_true",
+                        help="Create the app even if something on this Mac already answers on its ports.")
     args = parser.parse_args(argv)
 
     try:
@@ -290,6 +298,15 @@ def main(argv=None):
         bundle_id = args.bundle_id or f"net.maxpax.{args.name.lower()}"
         destination = (args.dest or Path.home() / "Workspace" / "Apps" / args.name).expanduser().resolve()
         apple = bool({"ios", "macos"} & set(chosen))
+        busy = busy_ports(chosen, args.port_base)
+        if busy and not args.allow_busy_ports:
+            listed = ", ".join(f"{port} ({name})" for name, port in busy.items())
+            suggestion = free_port_base(chosen, args.name)
+            raise GeneratorError(
+                f"Something on this Mac already answers on {listed}; the behavior tests would talk to it instead of "
+                f"this app. Use --port-base {suggestion}, whose ports are free now, or stop that app."
+                if suggestion else f"Something on this Mac already answers on {listed}. Stop it or pick another --port-base."
+            )
         team = args.team or (detect_team() if apple else None)
         written = generate(args.name, bundle_id, chosen, destination, args.port_base, team)
     except GeneratorError as error:
@@ -298,14 +315,6 @@ def main(argv=None):
 
     print(f"Created {args.name} ({bundle_id}) in {destination}: {len(written)} files")
     print(f"Platforms: {', '.join(chosen)} and the headless CLI")
-    busy = busy_ports(chosen, args.port_base)
-    if busy:
-        listed = ", ".join(f"{port} ({name})" for name, port in busy.items())
-        print(f"warning: something already answers on {listed}. The behavior tests would talk to it "
-              "instead of this app.", file=sys.stderr)
-        suggestion = free_port_base(chosen)
-        if suggestion:
-            print(f"warning: stop it, or create the app again with --port-base {suggestion}, whose ports are free now.", file=sys.stderr)
     if apple:
         if not team:
             print("warning: no Apple team found; set DEVELOPMENT_TEAM in apple/project.yml to run on a device", file=sys.stderr)

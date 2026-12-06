@@ -56,12 +56,12 @@ iOS и macOS собираются в общий `apple/build`: запускай�
 Только установка, никаких тестов. Выполните после изменений iOS-приложения, если iPhone подключён:
 
 ```sh
-xcrun devicectl list devices      # iPhone со статусом connected
+xcrun devicectl list devices      # физический iPhone, не симулятор: connected или available (paired)
 xcodebuild -project apple/<Name>.xcodeproj -scheme <Name>-iOS -configuration Release -destination 'generic/platform=iOS' -derivedDataPath apple/build -allowProvisioningUpdates build
 xcrun devicectl device install app --device <UDID> apple/build/Build/Products/Release-iphoneos/<Name>.app
 ```
 
-Если iPhone не подключён или подпись не проходит, напишите об этом в отчёте.
+Установка работает в обоих состояниях. Если iPhone нет в списке, он `unavailable` или подпись не проходит, напишите об этом в отчёте.
 
 ## macOS
 
@@ -84,26 +84,29 @@ screencapture -o -x -l "$WINDOW" /tmp/macos-note.png
 kill $APP_PID
 ```
 
-Остановите приложение по сохранённому PID: забытый процесс держит порт, и следующий прогон сценариев упадёт с `another app still answers`.
+Остановите приложение по сохранённому PID: забытый процесс держит порт, и следующий прогон сценариев упадёт с `another app still answers`. Приложение, запущенное из терминала, не выходит на передний план, и на снимке активные кнопки выглядят как неактивные. Если это важно, запустите его через `open -n apple/build/Build/Products/Debug/<Name>.app --args --reflex-debug --reflex-reset` и остановите командой `pkill -f '<Name>.app/Contents/MacOS/<Name>'`.
 
 ## Android
 
+`adb` часто нет в `PATH`. Тесты сами находят его в `ANDROID_HOME` или `~/Library/Android/sdk`, а в командах ниже он в переменной:
+
 ```sh
+ADB=~/Library/Android/sdk/platform-tools/adb
 ~/Library/Android/sdk/emulator/emulator -list-avds
 ~/Library/Android/sdk/emulator/emulator -avd <AVD> -no-window -no-audio -no-boot-anim &
-~/Library/Android/sdk/platform-tools/adb wait-for-device
+$ADB wait-for-device
 JAVA_HOME=<JDK 17> ANDROID_HOME=~/Library/Android/sdk ./android/gradlew -p android :app:assembleDebug
-~/Library/Android/sdk/platform-tools/adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-ADB=~/Library/Android/sdk/platform-tools/adb REFLEX_HOSTS=android python3 -m unittest tests.test_behavior
+$ADB install -r android/app/build/outputs/apk/debug/app-debug.apk
+REFLEX_HOSTS=android python3 -m unittest tests.test_behavior
 ```
 
-На Mac с Apple silicon эмулятор `arm64-v8a`, и это ABI по умолчанию. Для эмулятора x86_64 добавьте `-Preflex.abis=x86_64`. JDK 17 из Homebrew: `/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home`. Снимок: `adb exec-out screencap -p > /tmp/android.png`. Тапы и прокрутка для проверки клавиатуры: `adb shell input tap X Y`, `adb shell input swipe X1 Y1 X2 Y2`.
+На Mac с Apple silicon эмулятор `arm64-v8a`, и это ABI по умолчанию. Для эмулятора x86_64 добавьте `-Preflex.abis=x86_64`. JDK 17 из Homebrew: `/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home`. Снимок: `$ADB exec-out screencap -p > /tmp/android.png`. Тапы и прокрутка для проверки клавиатуры: `$ADB shell input tap X Y`, `$ADB shell input swipe X1 Y1 X2 Y2`; показана ли клавиатура — `$ADB shell dumpsys input_method | grep mInputShown`.
 
 Если эмулятор уже запущен другим агентом, используйте его и не останавливайте. Если подключено несколько устройств, задайте `ANDROID_SERIAL=emulator-5554`: его читают и `adb`, и тесты. Когда работа закончена, уберите за собой проброс порта и приложение:
 
 ```sh
-adb forward --remove tcp:<порт android>
-adb uninstall <bundle>
+$ADB forward --remove tcp:<порт android>
+$ADB uninstall <bundle>
 ```
 
 ## Web
@@ -114,7 +117,7 @@ PATH=~/Library/Developer/Toolchains/swift-6.4.2-RELEASE.xctoolchain/usr/bin:$PAT
 cd .. && REFLEX_HOSTS=web python3 -m unittest tests.test_behavior
 ```
 
-Версия тулчейна в `PATH` совпадает с версией Swift SDK для Wasm. Первая сборка идёт 10–15 минут почти без вывода: SwiftPM собирает swift-syntax для макросов ElementaryUI. Запускайте её в фоне и не меняйте Core, пока она идёт. Следующие сборки занимают секунды.
+Версия тулчейна в `PATH` совпадает с версией Swift SDK для Wasm. Первая сборка идёт 10–15 минут почти без вывода: SwiftPM собирает swift-syntax для макросов ElementaryUI. Запускайте её в фоне. Если за это время вы поменяли Core и сборка упала в конце, просто повторите её: следующие сборки занимают секунды.
 
 Ручной запуск: `tools/web_host.py` раздаёт страницу, `node web/scripts/browser.mjs "http://127.0.0.1:8734/?reflex-debug&reflex-reset"` открывает её в headless Chromium. Скрипт читает со stdin команды и отвечает `ok` или `error: …` на каждую:
 
@@ -145,7 +148,7 @@ APP=$(python3 -c 'from tools.reflex import built_product; print(built_product("d
 tools/reflex.py linux run openNote '{"id":"1"}'
 ```
 
-Затем снимите окно командой из раздела macOS с `OWNER=AppDesktop` и выполните `kill $APP_PID`. В CI снимки Linux и Windows делает `tools/screenshot.py`.
+Затем снимите окно командой из раздела macOS с `OWNER=AppDesktop` и выполните `kill $APP_PID`. В CI снимки Linux и Windows делает `tools/screenshot.py`, на Mac он не работает. Компоновщик предупреждает, что библиотеки GTK из Homebrew собраны для более новой macOS: это не предупреждения Swift, правило «предупреждения — ошибки» их не касается.
 
 Windows собирается только на Windows: `$env:SCUI_DEFAULT_BACKEND = "WinUIBackend"; swift build --package-path desktop`. Результат смотрите в CI: задача `windows` и артефакт `windows-screenshots`.
 

@@ -150,14 +150,27 @@ class Simulator(Live):
 
 # reflex:end
 # reflex:if android
+def find_adb():
+    """ADB, then adb on PATH, then platform-tools in ANDROID_HOME or the Android Studio default."""
+    if "ADB" in os.environ:
+        return os.environ["ADB"]
+    if shutil.which("adb"):
+        return shutil.which("adb")
+    sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Library/Android/sdk")
+    return str(sdk / "platform-tools" / "adb")
+
+
 class Emulator(Live):
-    """The Android app on a running emulator, with the debug port forwarded to the Mac."""
+    """The Android app on a running emulator, with the debug port forwarded to the Mac.
+
+    ANDROID_SERIAL picks the device when more than one is attached.
+    """
 
     activity = f"{BUNDLE_ID}/.MainActivity"
 
     def __init__(self):
         super().__init__("android")
-        self.adb = os.environ.get("ADB", shutil.which("adb") or "adb")
+        self.adb = find_adb()
         subprocess.run([self.adb, "forward", f"tcp:{self.port}", f"tcp:{self.port}"], check=True, capture_output=True)
 
     def start(self, save_failures):

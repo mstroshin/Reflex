@@ -34,7 +34,7 @@ JSON
 REFLEX_UPDATE_EXPECTED=1 python3 -m unittest tests.test_behavior   # ответы пишет CLI
 git status --short tests/expected && git diff tests/expected         # новые файлы и изменения
 python3 -m unittest tests.test_behavior -v                           # CLI
-REFLEX_HOSTS=local python3 -m unittest tests.test_behavior -v        # CLI и все хосты на этом Mac
+REFLEX_SIMULATOR=<UDID> REFLEX_HOSTS=local python3 -m unittest tests.test_behavior -v   # CLI и все хосты на этом Mac
 ```
 
 Ожидаемые ответы всегда пишет CLI, никогда не правьте их руками. Если хост отвечает иначе, чем CLI, ошибка в хосте или в Core, а не в ожидаемом ответе.
@@ -49,7 +49,7 @@ REFLEX_HOSTS=local python3 -m unittest tests.test_behavior -v        # CLI и в
 | `REFLEX_SIMULATOR` | UDID симулятора, если загружено несколько |
 | `REFLEX_READY_TIMEOUT` | сколько секунд ждать debug-сокет после запуска, по умолчанию 60 |
 | `REFLEX_CLI`, `REFLEX_DESKTOP`, `REFLEX_MACOS_APP` | путь к собранному CLI, desktop-хосту, бинарнику macOS-приложения |
-| `ADB` | путь к `adb`, если его нет в `PATH` |
+| `ADB` | путь к `adb`; без неё тесты ищут `adb` в `PATH`, затем в `ANDROID_HOME` и `~/Library/Android/sdk` |
 | `ANDROID_SERIAL` | устройство для `adb` и тестов, если подключено несколько |
 
 ## Если сценарий падает

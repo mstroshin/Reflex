@@ -47,8 +47,9 @@ enum KeyboardDismissal {
             recognizer.view?.endEditing(true)
         }
 
+        /// Taps on controls and text views keep the keyboard: a tap inside a field moves the cursor.
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-            !(touch.view is UIControl)
+            !(touch.view is UIControl || touch.view is UITextView)
         }
     }
 }

@@ -99,6 +99,10 @@ JSON
 ```sh
 REFLEX_HOSTS=local python3 -m unittest tests.test_behavior
 ```
+<!-- reflex:if ios -->
+
+Если загружено несколько симуляторов, добавьте `REFLEX_SIMULATOR=<UDID>`.
+<!-- reflex:end -->
 
 ## Приложения
 
@@ -174,7 +178,7 @@ JAVA_HOME=/path/to/jdk-25 android/bridge/.build/checkouts/swift-java/gradlew \
 
 ```sh
 JAVA_HOME=/path/to/jdk-17 ANDROID_HOME=~/Library/Android/sdk ./android/gradlew -p android :app:assembleDebug
-adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+~/Library/Android/sdk/platform-tools/adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 REFLEX_HOSTS=android python3 -m unittest tests.test_behavior
 ```
 
