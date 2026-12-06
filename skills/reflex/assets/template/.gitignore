@@ -1,0 +1,13 @@
+.DS_Store
+.build/
+.swiftpm/
+build/
+DerivedData/
+xcuserdata/
+__pycache__/
+screenshots/
+# reflex:if android
+.gradle/
+.kotlin/
+local.properties
+# reflex:end

@@ -1,10 +1,16 @@
 .DS_Store
 .build/
+.build-debug/
 .gradle/
+.kotlin/
 build/
+dist/
+dist-debug/
+node_modules/
 DerivedData/
 xcuserdata/
 local.properties
 __pycache__/
-.kotlin/
-apple/build/
+/examples/inventory/screenshots/
+# Apps the template CI generates.
+/generated/

@@ -1,0 +1,113 @@
+[
+  {
+    "step": "open",
+    "request": "{\"command\": \"run\", \"action\": \"openNote\", \"input\": {\"id\": \"1\"}}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "delete",
+            "title": "Delete the note"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "note",
+        "state": {
+          "note": {
+            "id": "1",
+            "text": "Plan the first screen"
+          }
+        }
+      }
+    }
+  },
+  {
+    "step": "delete fails",
+    "request": "{\"command\": \"run\", \"action\": \"delete\"}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "name": "delete",
+            "title": "Delete the note"
+          },
+          {
+            "name": "goBack",
+            "title": "Go back"
+          }
+        ],
+        "name": "note",
+        "state": {
+          "error": "Couldn’t delete the note. Try again.",
+          "note": {
+            "id": "1",
+            "text": "Plan the first screen"
+          }
+        }
+      }
+    }
+  },
+  {
+    "step": "retry",
+    "request": "{\"command\": \"run\", \"action\": \"delete\"}",
+    "reply": {
+      "ok": true,
+      "screen": {
+        "actions": [
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "type": "object"
+            },
+            "name": "setDraft",
+            "title": "Type a new note"
+          },
+          {
+            "name": "add",
+            "title": "Add the note"
+          },
+          {
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "type": "object"
+            },
+            "name": "openNote",
+            "title": "Open a note"
+          }
+        ],
+        "name": "notes",
+        "state": {
+          "canAdd": false,
+          "draft": "",
+          "notes": [
+            {
+              "id": "2",
+              "text": "Try the headless CLI"
+            }
+          ]
+        }
+      }
+    }
+  }
+]
